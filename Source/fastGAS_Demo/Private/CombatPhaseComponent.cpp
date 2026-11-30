@@ -41,6 +41,10 @@ void UCombatPhaseComponent::ConsumeStockByDeathblow(const FGameplayEventData& De
 
 	CachedDeathblowPayload = DeathblowPayload;
 
+	// このタイミングでストックを減らす
+	const int32 CurrentStocks = FMath::RoundToInt(OwnerAttributeSet->GetRemainingStocks());
+	OwnerAttributeSet->SetRemainingStocks(static_cast<float>(CurrentStocks - 1));
+
 	if (OwnerASC->HasMatchingGameplayTag(CombatGameplayTags::CGTAG_STATE_Action_Incapacitated))
 	{
 		OwnerASC->RegisterGameplayTagEvent(CombatGameplayTags::CGTAG_STATE_Action_Incapacitated, EGameplayTagEventType::NewOrRemoved)
@@ -271,11 +275,12 @@ void UCombatPhaseComponent::AdvanceToNextPhase()
 	CurrentStaggerReason = ECombatStaggerReason::None;
 	OwnerASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Action_Staggered);
 
-	const int32 CurrentStocks = FMath::RoundToInt(OwnerAttributeSet->GetRemainingStocks());
-	if (CurrentStocks > 1)
+	const int32 MaxStocks = FMath::RoundToInt(OwnerAttributeSet->GetMaxStocks());
+	const int32 MaxPhaseIndex = MaxStocks - 1;
+	const bool HasNextPhase = CurrentPhaseIndex < MaxPhaseIndex;
+	if (HasNextPhase)
 	{
-		// ストックを１消費して次のゲージ用にパラメータをセット
-		OwnerAttributeSet->SetRemainingStocks(static_cast<float>(CurrentStocks - 1));
+		// 次のゲージ用にパラメータをセット
 		OwnerAttributeSet->SetHealth(OwnerAttributeSet->GetMaxHealth());
 		OwnerAttributeSet->SetPosture(0.0f);
 
