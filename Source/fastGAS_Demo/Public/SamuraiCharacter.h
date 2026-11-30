@@ -125,6 +125,10 @@ private:
 	TWeakObjectPtr<AActor> LockedOnTarget;
 
 	UFUNCTION()
+	void OnTargetDeadTagChanged(FGameplayTag Tag, int32 NewCount);
+	FDelegateHandle HandleForTargetDead;
+
+	UFUNCTION()
 	void OnTargetDestroyed(AActor* DestroyedActor);
 
 	FVector DesiredMoveDirection = FVector::ZeroVector;

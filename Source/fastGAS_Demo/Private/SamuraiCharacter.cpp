@@ -419,7 +419,9 @@ void ASamuraiCharacter::SetLockOnTarget(TWeakObjectPtr<AActor> Target)
 
 	if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(LockedOnTarget.Get()))
 	{
-		TargetASC->AddLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_LockedOn);
+   		TargetASC->AddLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_LockedOn);
+		HandleForTargetDead = TargetASC->RegisterGameplayTagEvent(CombatGameplayTags::CGTAG_STATE_Dead)
+			.AddUObject(this, &ASamuraiCharacter::OnTargetDeadTagChanged);
 	}
 }
 
@@ -435,9 +437,21 @@ void ASamuraiCharacter::LockOff()
 	if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(LockedOnTarget.Get()))
 	{
 		TargetASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_LockedOn);
+		TargetASC->UnregisterGameplayTagEvent(HandleForTargetDead, CombatGameplayTags::CGTAG_STATE_Dead);
 	}
+	HandleForTargetDead.Reset();
+
 	LockedOnTarget = nullptr;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
+}
+
+void ASamuraiCharacter::OnTargetDeadTagChanged(FGameplayTag Tag, int32 NewCount)
+{
+	const bool IsDead = NewCount > 0;
+	if (IsDead)
+	{
+		LockOff();
+	}
 }
 
 void ASamuraiCharacter::OnTargetDestroyed(AActor* DestroyedActor)
