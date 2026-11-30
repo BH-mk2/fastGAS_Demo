@@ -90,6 +90,14 @@ TWeakObjectPtr<AActor> UPlayerCombatComponent::SearchTarget()
 	{
 		const auto TargetActor = Enemy.GetActor();
 		if (!TargetActor)continue;
+
+		// 死亡している場合は無視
+		if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor))
+		{
+			if (TargetASC->HasMatchingGameplayTag(CombatGameplayTags::CGTAG_STATE_Dead))
+				continue;
+		}
+
 		const FVector ForwardVec = ViewForward;
 		const FVector ToTargetVec = TargetActor->GetActorLocation() - OwnerSamurai->GetActorLocation();
 		const double ToTargetLength = ToTargetVec.Length();
