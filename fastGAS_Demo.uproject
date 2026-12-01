@@ -12,7 +12,9 @@
 				"GameplayAbilities",
 				"Engine",
 				"CoreUObject",
-				"AIModule"
+				"AIModule",
+				"DeveloperSettings",
+				"UMG"
 			]
 		}
 	],

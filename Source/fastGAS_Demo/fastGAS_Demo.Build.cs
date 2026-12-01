@@ -25,6 +25,7 @@ public class fastGAS_Demo : ModuleRules
             "AnimGraphRuntime",
 			"LevelSequence",
 			"MovieScene",
+			"DeveloperSettings",
         });
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
