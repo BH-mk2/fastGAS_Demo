@@ -56,6 +56,13 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	TSubclassOf<UGameplayEffect> PassiveGuardEffect;
 
+	// ガード中の体幹回復GameplayEffect
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+	TSubclassOf<UGameplayEffect> GuardPostureGE;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly , Category = "Combat")
+	int32 MaxGuardPostureGECount = 10;
+
 private:
 	bool IsReleasedParry = false;
 	
@@ -72,4 +79,9 @@ private:
 	void OnParrySuccessReceived(FGameplayEventData Payload);
 
 	FActiveGameplayEffectHandle PassiveGuardEffectHandle;
+
+	FActiveGameplayEffectHandle GuardPostureEffectHandle;
+	int32 CurrentGuardPostureGECount;
+	FTimerHandle TimerHandleForGuardPostureStack;
+	void OnGuardPostureStack();
 };

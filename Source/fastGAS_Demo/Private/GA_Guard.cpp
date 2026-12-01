@@ -48,6 +48,17 @@ void UGA_Guard::ActivateAbility(
 		PassiveGuardEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 	}
 
+	{
+		FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+		FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(GuardPostureGE, 1.0f, Context);
+		GuardPostureEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+		CurrentGuardPostureGECount = 1;
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimer(TimerHandleForGuardPostureStack, this, &UGA_Guard::OnGuardPostureStack, 0.3f, true);
+		}
+	}
+
 	MontageTask->OnCompleted.AddDynamic(this, &UGA_Guard::OnMontageEnded);
 	MontageTask->OnBlendOut.AddDynamic(this, &UGA_Guard::OnMontageEnded);
 	MontageTask->OnInterrupted.AddDynamic(this, &UGA_Guard::OnMontageEnded);
@@ -111,10 +122,15 @@ void UGA_Guard::EndAbility(
 			if (UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character))
 			{
 				SourceASC->RemoveActiveGameplayEffect(PassiveGuardEffectHandle);
+				SourceASC->RemoveActiveGameplayEffect(GuardPostureEffectHandle);
 			}
 		}
 		PassiveGuardEffectHandle.Invalidate();
-
+		GuardPostureEffectHandle.Invalidate();
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearTimer(TimerHandleForGuardPostureStack);
+		}
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -151,6 +167,16 @@ void UGA_Guard::OnInputReleased(float TImeHeld)
 void UGA_Guard::OnHitBlockReceived(FGameplayEventData Payload)
 {
 	MontageJumpToSection(HitSectionName);
+
+	// スタックしてきた体幹回復GEをリセット
+	if (ACombatCharacterBase* Character = GetCombatCharacter())
+	{
+		if (UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character))
+		{
+			ASC->RemoveActiveGameplayEffect(GuardPostureEffectHandle);
+		}
+		CurrentGuardPostureGECount = 0;
+	}
 }
 
 void UGA_Guard::OnParrySuccessReceived(FGameplayEventData Payload)
@@ -188,4 +214,23 @@ void UGA_Guard::OnParrySuccessReceived(FGameplayEventData Payload)
 	SpecHandle.Data->SetSetByCallerMagnitude(CombatGameplayTags::CGTAG_DATA_Damage_Health, 0.0f);
 	SpecHandle.Data->SetSetByCallerMagnitude(CombatGameplayTags::CGTAG_DATA_Damage_Posture, 10.0f);
 	SourceASC->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
+}
+
+void UGA_Guard::OnGuardPostureStack()
+{
+	ACombatCharacterBase* Character = GetCombatCharacter();
+	if (!Character)
+		return;
+
+	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character);
+	if (!ASC)
+		return;
+	
+	if (CurrentGuardPostureGECount >= MaxGuardPostureGECount)
+		return;
+
+	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+	FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(GuardPostureGE, 1.0f, Context);
+	GuardPostureEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+	++CurrentGuardPostureGECount;
 }
