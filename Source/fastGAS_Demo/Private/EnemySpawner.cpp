@@ -42,10 +42,39 @@ void AEnemySpawner::SpawnEnemy()
 		SpawnedEnemy = nullptr;
 	}
 
-	FActorSpawnParameters SpawnParams;
-	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	FTransform SpawnTransform = GetActorTransform();
 
-	SpawnedEnemy = GetWorld()->SpawnActor<ACharacter>(EnemyClass, GetActorTransform(), SpawnParams);
+	FHitResult HitResult;
+	const FVector Start = SpawnTransform.GetLocation() + FVector(0.0f, 0.0f, 50.0f);
+	const FVector End = SpawnTransform.GetLocation() - FVector(0.0f, 0.0f, 500.0f);
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(this);
+
+	const bool bHitGround = GetWorld()->LineTraceSingleByChannel(
+		HitResult, Start, End, ECC_Visibility, QueryParams
+	);
+
+	ACharacter* DeferredEnemy = GetWorld()->SpawnActorDeferred<ACharacter>(
+		EnemyClass,
+		SpawnTransform,
+		this,
+		nullptr,
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn
+	);
+
+	if (DeferredEnemy)
+	{
+		if (bHitGround && DeferredEnemy->GetCapsuleComponent())
+		{
+			const float HalfHeight = DeferredEnemy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			FVector GroundedLocation = SpawnTransform.GetLocation();
+			GroundedLocation.Z = HitResult.ImpactPoint.Z + HalfHeight;
+			SpawnTransform.SetLocation(GroundedLocation);
+		}
+
+		DeferredEnemy->FinishSpawning(SpawnTransform);
+		SpawnedEnemy = DeferredEnemy;
+	}
 }
 
 bool AEnemySpawner::IsEnemyAlive() const
