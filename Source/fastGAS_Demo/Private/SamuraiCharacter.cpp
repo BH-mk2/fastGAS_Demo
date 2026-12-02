@@ -68,6 +68,21 @@ void ASamuraiCharacter::RespawnAtCheckpoint()
 	FTransform RespawnTransform;
 	if (StageSubsystem->GetRespawnTransform(RespawnTransform))
 	{
+		// 浮く可能性があるので地面の高さに調整する
+		FHitResult HitResult;
+		const FVector Start = RespawnTransform.GetLocation() + FVector(0.0f, 0.0f, 50.0f);
+		const FVector End = RespawnTransform.GetLocation() - FVector(0.0f, 0.0f, 500.0f);
+		FCollisionQueryParams QueryParams;
+		QueryParams.AddIgnoredActor(this);
+
+		const bool bHitGround = GetWorld()->LineTraceSingleByChannel(HitResult, Start, End, ECollisionChannel::ECC_Visibility, QueryParams);
+		if (bHitGround && GetCapsuleComponent())
+		{
+			FVector GroundedLocation = RespawnTransform.GetLocation();
+			GroundedLocation.Z = HitResult.ImpactPoint.Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			RespawnTransform.SetLocation(GroundedLocation);
+		}
+
 		SetActorTransform(RespawnTransform, false, nullptr, ETeleportType::TeleportPhysics);
 		if (AController* PC = GetController())
 		{
