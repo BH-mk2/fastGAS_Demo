@@ -70,9 +70,6 @@ private:
 	FTimerHandle ParryTimerHandle;
 
 	UFUNCTION()
-	void OnInputReleased(float TImeHeld);
-
-	UFUNCTION()
 	void OnHitBlockReceived(FGameplayEventData Payload);
 
 	UFUNCTION()

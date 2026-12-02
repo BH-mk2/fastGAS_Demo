@@ -78,10 +78,6 @@ void UGA_Guard::ActivateAbility(
 	WaitInputTask->EventReceived.AddDynamic(this, &UGA_Guard::OnGuardEndEventReceived);
 	WaitInputTask->ReadyForActivation();
 
-	UAbilityTask_WaitInputRelease* WaitReleaseTask = UAbilityTask_WaitInputRelease::WaitInputRelease(this);
-	WaitReleaseTask->OnRelease.AddDynamic(this, &UGA_Guard::OnInputReleased);
-	WaitReleaseTask->ReadyForActivation();
-
 	// 攻撃を受けたときのタスク
 	UAbilityTask_WaitGameplayEvent* WaitHitTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
 		this,
@@ -143,7 +139,8 @@ void UGA_Guard::OnMontageEnded()
 
 void UGA_Guard::OnGuardEndEventReceived(FGameplayEventData payload)
 {
-	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	// EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	MontageJumpToSection(EndSectionName);
 }
 
 void UGA_Guard::ReleaseParry()
@@ -157,11 +154,6 @@ void UGA_Guard::ReleaseParry()
 		return;
 
 	ASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Action_Parry);
-}
-
-void UGA_Guard::OnInputReleased(float TImeHeld)
-{
-	MontageJumpToSection(EndSectionName);
 }
 
 void UGA_Guard::OnHitBlockReceived(FGameplayEventData Payload)
