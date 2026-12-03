@@ -7,6 +7,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "CombatGameplayTags.h"
 #include "SamuraiCharacter.h"
+#include "CombatAttributeSet.h"
 
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -230,9 +231,15 @@ void UANS_MeleeTraceC::FInnerProcessor::ProcessParry()
 		FGameplayEffectSpecHandle SpecHandle = SrcASC.MakeOutgoingSpec(Context.ParryEffect, 1.0f, EffectContext);
 		if (SpecHandle.IsValid())
 		{
-			// TODO: 半減率は後でキャラのパラメータに変える
-			const float PostureValue = Context.DamagePostureMagnitude / 2.0f;
-			SpecHandle.Data->SetSetByCallerMagnitude(CombatGameplayTags::CGTAG_DATA_Damage_Posture, PostureValue);
+			float ReflectPostureValue = Context.DamagePostureMagnitude * 0.5f;
+			if (UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(&Target))
+			{
+				if (UCombatAttributeSet* AttributeSet = const_cast<UCombatAttributeSet*>(ASC->GetSet<UCombatAttributeSet>()))
+				{
+					ReflectPostureValue = Context.DamagePostureMagnitude* AttributeSet->GetParryReflectRatio();
+				}
+			}
+			SpecHandle.Data->SetSetByCallerMagnitude(CombatGameplayTags::CGTAG_DATA_Damage_Posture, ReflectPostureValue);
 			SrcASC.ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
 		}
 	}

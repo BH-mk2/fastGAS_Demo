@@ -186,26 +186,6 @@ void UGA_Guard::OnParrySuccessReceived(FGameplayEventData Payload)
 	
 	if (!TargetASC)
 		return;
-
-	FGameplayEffectContextHandle EffectContext = SourceASC->MakeEffectContext();
-	EffectContext.AddInstigator(Character, Character);
-
-	if (!ParryEffect)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[UGA_Guard] ParryEffect is not set on %s"), *GetName());
-		return;
-	}
-
-	FGameplayEffectSpecHandle SpecHandle = SourceASC->MakeOutgoingSpec(ParryEffect, 1.0f, EffectContext);
-	if (!SpecHandle.IsValid())
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[UGA_Guard] Failed to MakeOutgoingSpec"));
-		return;
-	}
-	// TODO: キャラ毎のパラメータに変更する
-	SpecHandle.Data->SetSetByCallerMagnitude(CombatGameplayTags::CGTAG_DATA_Damage_Health, 0.0f);
-	SpecHandle.Data->SetSetByCallerMagnitude(CombatGameplayTags::CGTAG_DATA_Damage_Posture, 10.0f);
-	SourceASC->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
 }
 
 void UGA_Guard::OnGuardPostureStack()

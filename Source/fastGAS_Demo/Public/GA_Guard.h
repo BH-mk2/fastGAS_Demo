@@ -48,10 +48,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Motion")
 	float ParrySec = 0.25f;
 
-	// 弾きを成功させたときのGameplayEffect
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
-	TSubclassOf<UGameplayEffect> ParryEffect;
-
 	// ガード中の常駐GameplayEffect
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
 	TSubclassOf<UGameplayEffect> PassiveGuardEffect;
