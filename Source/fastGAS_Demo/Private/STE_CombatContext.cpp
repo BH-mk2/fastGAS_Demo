@@ -1,22 +1,54 @@
 #include "STE_CombatContext.h"
 
+#include "Components/StateTreeComponent.h"
 #include "StateTreeExecutionContext.h"
 #include "AbilitySystemComponent.h"
+#include "Kismet/KismetSystemLibrary.h"
 
 #include "SamuraiCharacter.h"
 #include "CombatPhaseComponent.h"
 #include "CombatAttributeSet.h"
+#include "CombatGameplayTags.h"
 
 void FSTE_CombatContext::TreeStart(FStateTreeExecutionContext& Context) const
 {
 	FInstanceDataType& InstanceData = Context.GetInstanceData(*this);
-	UpdateContextData(InstanceData);
+	InstanceData.GuardTracker = MakeShared<FCombatGuardTracker>();
+	UpdateContextData(Context, InstanceData);
 
 	if (InstanceData.OwnerCharacter)
 	{
 		if (auto ASC = InstanceData.OwnerCharacter->GetAbilitySystemComponent())
 		{
 			ASC->GetOwnedGameplayTags(InstanceData.OwnedTags);
+
+			UStateTreeComponent* STComp = Cast<UStateTreeComponent>(Context.GetOwner());
+			if (!STComp)
+			{
+				if (const AActor* OwnerActor = Cast<AActor>(Context.GetOwner()))
+				{
+					STComp = OwnerActor->FindComponentByClass<UStateTreeComponent>();
+				}
+			}
+
+			TSharedPtr<FCombatGuardTracker> Tracker = InstanceData.GuardTracker;
+			InstanceData.ParryEventHandle = ASC->GenericGameplayEventCallbacks.FindOrAdd(CombatGameplayTags::CGTAG_EVENT_Combat_ParrySuccess)
+				.AddLambda([Tracker, World = InstanceData.OwnerCharacter->GetWorld()](const FGameplayEventData* Payload)
+					{
+						if (!Tracker.IsValid())
+						{
+							return;
+						}
+
+						Tracker->ConsecutiveGuardCount++;
+						FString Msg = TEXT("ConsecutiveGuardCount:");
+						Msg += FString::FormatAsNumber(Tracker->ConsecutiveGuardCount);
+						UKismetSystemLibrary::PrintString(World, Msg);
+						if (World)
+						{
+							Tracker->LastGuardTime = World->GetTimeSeconds();
+						}
+					});
 		}
 	}
 }
@@ -24,14 +56,38 @@ void FSTE_CombatContext::TreeStart(FStateTreeExecutionContext& Context) const
 void FSTE_CombatContext::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
 	FInstanceDataType& InstanceData = Context.GetInstanceData(*this);
-	UpdateContextData(InstanceData);
+	UpdateContextData(Context, InstanceData);
 }
 
-void FSTE_CombatContext::UpdateContextData(FInstanceDataType& InstanceData) const
+void FSTE_CombatContext::TreeStop(FStateTreeExecutionContext& Context) const
+{
+	FInstanceDataType& InstanceData = Context.GetInstanceData(*this);
+	if (InstanceData.BoundTargetASC.IsValid() && InstanceData.TargetAttackTagHandle.IsValid())
+	{
+		InstanceData.BoundTargetASC->UnregisterGameplayTagEvent(InstanceData.TargetAttackTagHandle, CombatGameplayTags::CGTAG_STATE_Action_Attack);
+		InstanceData.BoundTargetASC->GenericGameplayEventCallbacks.Remove(CombatGameplayTags::CGTAG_EVENT_Combat_ParrySuccess);
+		InstanceData.ParryEventHandle.Reset();
+	}
+}
+
+void FSTE_CombatContext::UpdateContextData(FStateTreeExecutionContext& Context, FInstanceDataType& InstanceData) const
 {
 	ASamuraiCharacter* Character = InstanceData.OwnerCharacter;
 	if (!Character)
 		return;
+
+	if (InstanceData.GuardTracker.IsValid())
+	{
+		if (InstanceData.GuardTracker->ConsecutiveGuardCount > 0 && Character->GetWorld())
+		{
+			const float Elapsed = Character->GetWorld()->GetTimeSeconds() - InstanceData.GuardTracker->LastGuardTime;
+			if (Elapsed > InstanceData.GuardCountResetTime)
+			{
+				InstanceData.GuardTracker->ConsecutiveGuardCount = 0;
+			}
+		}
+		InstanceData.ConsectiveGuardCount = InstanceData.GuardTracker->ConsecutiveGuardCount;
+	}
 
 	TWeakObjectPtr<AActor> Target = Character->GetLockedOnTarget();
 	if (not Target.IsValid())
@@ -39,6 +95,13 @@ void FSTE_CombatContext::UpdateContextData(FInstanceDataType& InstanceData) cons
 		InstanceData.TargetActor = nullptr;
 		InstanceData.AngleToTarget = 0.0f;
 		InstanceData.DistanceToTarget = TNumericLimits<float>::Max();
+		InstanceData.TargetTags.Reset();
+		if (InstanceData.BoundTargetASC.IsValid() && InstanceData.TargetAttackTagHandle.IsValid())
+		{
+			InstanceData.BoundTargetASC->UnregisterGameplayTagEvent(InstanceData.TargetAttackTagHandle, CombatGameplayTags::CGTAG_STATE_Action_Attack);
+		}
+		InstanceData.BoundTargetASC = nullptr;
+		InstanceData.TargetAttackTagHandle.Reset();
 	}
 	else
 	{
@@ -59,6 +122,46 @@ void FSTE_CombatContext::UpdateContextData(FInstanceDataType& InstanceData) cons
 			const float Dot = FMath::Clamp(FVector::DotProduct(Forward, Dir), -1.0f, 1.0f); // ab * cosθ
 			const float Radian = FMath::Acos(Dot);
 			InstanceData.AngleToTarget = FMath::RadiansToDegrees(Radian);
+		}
+
+		if (ASamuraiCharacter* TargetSamurai = Cast<ASamuraiCharacter>(InstanceData.TargetActor))
+		{
+			if (UAbilitySystemComponent* ASC = TargetSamurai->GetAbilitySystemComponent())
+			{
+				// ターゲットが所持しているタグを取得
+				ASC->GetOwnedGameplayTags(InstanceData.TargetTags);
+
+				// ターゲットが攻撃したタイミングに反応してイベントを投げる
+				if (InstanceData.BoundTargetASC.Get() != ASC)
+				{
+					if (InstanceData.BoundTargetASC.IsValid() && InstanceData.TargetAttackTagHandle.IsValid())
+					{
+						InstanceData.BoundTargetASC->UnregisterGameplayTagEvent(InstanceData.TargetAttackTagHandle, CombatGameplayTags::CGTAG_STATE_Action_Attack);
+					}
+
+					UStateTreeComponent* STComp = Cast<UStateTreeComponent>(Context.GetOwner());
+					if (!STComp)
+					{
+						if (const AActor* OwnerActor = Cast<AActor>(Context.GetOwner()))
+						{
+							STComp = OwnerActor->FindComponentByClass<UStateTreeComponent>();
+						}
+					}
+
+					TWeakObjectPtr<UStateTreeComponent> WeakSTComp = STComp;
+
+					InstanceData.BoundTargetASC = ASC;
+					InstanceData.TargetAttackTagHandle = ASC->RegisterGameplayTagEvent(
+						CombatGameplayTags::CGTAG_STATE_Action_Attack
+						).AddLambda([WeakSTComp](const FGameplayTag Tag, int32 NewCount)
+							{
+								if (NewCount > 0 && WeakSTComp.IsValid())
+								{
+									WeakSTComp->SendStateTreeEvent(FStateTreeEvent((CombatGameplayTags::CGTAG_EVENT_State_Notify_TargetAttacked)));
+								}
+							});
+				}
+			}
 		}
 	}
 

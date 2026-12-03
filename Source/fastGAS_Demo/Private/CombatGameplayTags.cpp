@@ -22,7 +22,8 @@ namespace CombatGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_EVENT_State_Notify_Death, "Event.State.Notify.Death");				// 死亡したことを通知
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_EVENT_State_Notify_Revival, "Event.State.Notify.Revival");			// 復活したことを通知
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_EVENT_State_Notify_Stagger, "Event.State.Notify.Stagger");			// 体幹が崩れたことを通知
-	UE_DEFINE_GAMEPLAY_TAG(CGTAG_EVENT_State_Notify_UnStagger, "Event.State.Notify.UnStagger");		// 体幹が回復ことを通知
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_EVENT_State_Notify_UnStagger, "Event.State.Notify.UnStagger");		// 体幹が回復したことを通知
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_EVENT_State_Notify_TargetAttacked, "Event.State.Notify.TargetAttacked"); // 対象が攻撃したことを通知
 
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Dead, "State.Dead");
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Action, "State.Action");

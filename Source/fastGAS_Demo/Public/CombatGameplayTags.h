@@ -25,7 +25,8 @@ namespace CombatGameplayTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_EVENT_State_Notify_Death);		  // 死亡したことを通知
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_EVENT_State_Notify_Revival);	  // 復活したことを通知
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_EVENT_State_Notify_Stagger);	  // 体幹が崩れたことを通知
-	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_EVENT_State_Notify_UnStagger);	  // 体幹が回復ことを通知
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_EVENT_State_Notify_UnStagger);	  // 体幹が回復したことを通知
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_EVENT_State_Notify_TargetAttacked); // 対象が攻撃したことを通知
 
 	// 状態用
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(CGTAG_STATE_Dead);

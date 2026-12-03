@@ -7,6 +7,13 @@
 
 class ASamuraiCharacter;
 
+
+struct FCombatGuardTracker
+{
+	int32 ConsecutiveGuardCount = 0;
+	float LastGuardTime = 0.0f;
+};
+
 USTRUCT()
 struct FSTE_CombatContextInstanceData
 {
@@ -35,6 +42,21 @@ struct FSTE_CombatContextInstanceData
 
 	UPROPERTY(EditAnywhere, Category = "Output")
 	FGameplayTagContainer OwnedTags;
+
+	UPROPERTY(EditAnywhere, Category = "Output")
+	FGameplayTagContainer TargetTags;
+
+	TWeakObjectPtr<UAbilitySystemComponent> BoundTargetASC;
+	FDelegateHandle TargetAttackTagHandle;
+
+	TSharedPtr<FCombatGuardTracker> GuardTracker;
+	FDelegateHandle ParryEventHandle;
+
+	UPROPERTY(EditAnywhere, Category="Parameter", meta = (ClampMin = "0.0"))
+	float GuardCountResetTime = 2.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Output")
+	int32 ConsectiveGuardCount = 0;
 };
 
 USTRUCT(meta = (DisplayName = "Combat Context Evaluator"))
@@ -48,7 +70,8 @@ struct FASTGAS_DEMO_API FSTE_CombatContext : public FStateTreeEvaluatorCommonBas
 
 	virtual void TreeStart(FStateTreeExecutionContext& Context) const override;
 	virtual void Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void TreeStop(FStateTreeExecutionContext& Context) const override;
 
 private:
-	void UpdateContextData(FInstanceDataType& InstanceData) const;
+	void UpdateContextData(FStateTreeExecutionContext& Context, FInstanceDataType& InstanceData) const;
 };
