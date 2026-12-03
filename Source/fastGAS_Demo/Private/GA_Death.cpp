@@ -37,12 +37,34 @@ void UGA_Death::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const F
 	if (UCharacterMovementComponent* CMC = Character->GetCharacterMovement())
 	{
 		CMC->StopMovementImmediately();
-		CMC->DisableMovement();
+		// CMC->DisableMovement();
+		CMC->MaxWalkSpeed = 0.0f;
 	}
 	if (UCapsuleComponent* Capsule = Character->GetCapsuleComponent())
 	{
 		// Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	}
+
+	if (USkeletalMeshComponent* MeshComp = Character->GetMesh())
+	{
+		MeshComp->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		MeshComp->SetSimulatePhysics(false);
+	}
+
+	{
+		TArray<AActor*> AttachedActors;
+		Character->GetAttachedActors(AttachedActors);
+		AttachedActors.Add(Character);
+
+		for (AActor* Target : AttachedActors)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Primitives(Target);
+			for (UPrimitiveComponent* Prim : Primitives)
+			{
+				Prim->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			}
+		}
 	}
 
 	// AI・コントローラの入力無効化
