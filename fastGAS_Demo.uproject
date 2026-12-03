@@ -14,7 +14,8 @@
 				"CoreUObject",
 				"AIModule",
 				"DeveloperSettings",
-				"UMG"
+				"UMG",
+				"StateTreeModule"
 			]
 		}
 	],
