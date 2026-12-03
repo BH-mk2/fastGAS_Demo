@@ -220,6 +220,7 @@ void UANS_MeleeTraceC::FInnerProcessor::ProcessParry()
 		Payload.EventMagnitude = 0;
 
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(&Target, CombatGameplayTags::CGTAG_EVENT_Combat_HitBlock, Payload);
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(&Target, CombatGameplayTags::CGTAG_EVENT_Combat_ParrySuccess, Payload);
 	}
 
 	// 自分に体幹ダメージを与える
