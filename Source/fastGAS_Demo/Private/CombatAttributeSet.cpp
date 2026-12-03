@@ -13,6 +13,7 @@ UCombatAttributeSet::UCombatAttributeSet()
 	InitPosture(0.0f);
 	InitMaxPosture(100.0f);
     InitMoveSpeed(300.0f);
+    InitParryReflectRatio(0.5f);
 }
 
 void UCombatAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)

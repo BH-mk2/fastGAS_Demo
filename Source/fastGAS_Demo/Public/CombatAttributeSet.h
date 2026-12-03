@@ -61,4 +61,9 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Attributes|Stock")
 	FGameplayAttributeData MaxStocks;
 	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, MaxStocks);
+
+	// 8. 弾き時の相手に返す体幹ダメージの割合
+	UPROPERTY(BlueprintReadOnly, Category = "Attributes")
+	FGameplayAttributeData ParryReflectRatio;
+	ATTRIBUTE_ACCESSORS(UCombatAttributeSet, ParryReflectRatio);
 };
