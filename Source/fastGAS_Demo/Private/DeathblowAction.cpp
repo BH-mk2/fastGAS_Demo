@@ -301,6 +301,14 @@ void UDeathblowAction_Cinematic::Execute_Implementation(ACharacter* Attacker, AC
 		OutActor->SetBindingByTag(VictimBindingTag, { Victim });
 	}
 
+	if (auto MeshComp = CachedVictim->GetMesh())
+	{
+		if (UAnimInstance* AnimInst = MeshComp->GetAnimInstance())
+		{
+			AnimInst->StopAllMontages(0.05f);
+		}
+	}
+
 	// 再生基準位置をターゲットの位置・向きに合わせる
 	if (bUseVictimTransformOrigin)
 	{
