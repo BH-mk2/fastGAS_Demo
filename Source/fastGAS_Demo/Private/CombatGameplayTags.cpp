@@ -42,6 +42,7 @@ namespace CombatGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Combat_Cancellable_Dodge, "State.Combat.Cancellable.Dodge");
 
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Combat_SuperArmor, "State.Combat.SuperArmor");
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Combat_Invincible, "State.Combat.Invincible");
 
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Movement_Disable, "State.Movement.Disable");
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_STATE_Rotation_SmoothWindow, "State.Rotation.SmoothWindow");
