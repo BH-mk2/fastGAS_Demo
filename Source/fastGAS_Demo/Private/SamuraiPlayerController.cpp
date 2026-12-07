@@ -18,6 +18,12 @@ void ASamuraiPlayerController::BeginPlay()
 		SetPlayerInputEnabled(false);
 	else
 		SetPlayerInputEnabled(true);
+
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->ViewPitchMin = -45.0f;
+		PlayerCameraManager->ViewPitchMax = 30.0f;
+	}
 }
 
 void ASamuraiPlayerController::SetupInputComponent()
