@@ -4,6 +4,7 @@
 #include "GA_Deathblow.h"
 #include "SamuraiCharacter.h"
 #include "DeathblowAction.h"
+#include "CombatGameplayTags.h"
 
 void UGA_Deathblow::ActivateAbility(
 	const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -39,6 +40,11 @@ void UGA_Deathblow::ActivateAbility(
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
+	}
+
+	if (auto VictimASC = Victim->GetAbilitySystemComponent())
+	{
+		VictimASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Action_Staggered);
 	}
 
 	ActiveDeathblowAction->OnFinished.AddDynamic(this, &UGA_Deathblow::OnDeathblowActionFinished);
