@@ -90,6 +90,9 @@ void UANS_MeleeTraceC::HitProcess(AActor* Owner, ICombatInterface* CombatInterfa
 		if (!TargetASC)
 			continue;
 
+		if (TargetASC->HasMatchingGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_Invincible))
+			continue;
+
 		// 自分と相手の向きによってガード/弾き/直撃成立の処理を分岐する
 		EHitKind HitKind = CheckHitResult(*Owner, *SourceASC, *HitActor, *TargetASC);
 		FInnerProcessor InnerProcessor(*this, *Owner, *SourceASC, *HitActor, *TargetASC, Hit);
