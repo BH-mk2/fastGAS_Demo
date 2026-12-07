@@ -41,6 +41,8 @@ void UCombatPhaseComponent::ConsumeStockByDeathblow(const FGameplayEventData& De
 
 	CachedDeathblowPayload = DeathblowPayload;
 
+	OwnerASC->AddLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_Invincible);
+
 	// このタイミングでストックを減らす
 	const int32 CurrentStocks = FMath::RoundToInt(OwnerAttributeSet->GetRemainingStocks());
 	OwnerAttributeSet->SetRemainingStocks(static_cast<float>(CurrentStocks - 1));
@@ -274,6 +276,7 @@ void UCombatPhaseComponent::AdvanceToNextPhase()
 
 	CurrentStaggerReason = ECombatStaggerReason::None;
 	OwnerASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Action_Staggered);
+	OwnerASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_Invincible);
 
 	const int32 MaxStocks = FMath::RoundToInt(OwnerAttributeSet->GetMaxStocks());
 	const int32 MaxPhaseIndex = MaxStocks - 1;
