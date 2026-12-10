@@ -8,6 +8,7 @@
 #include "CombatGameplayTags.h"
 #include "SamuraiCharacter.h"
 #include "CombatAttributeSet.h"
+#include "GenericTeamAgentInterface.h"
 
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -84,6 +85,9 @@ void UANS_MeleeTraceC::HitProcess(AActor* Owner, ICombatInterface* CombatInterfa
 		const bool IsAdded = CombatInterface->AddHitActor(HitActor);
 
 		if (!IsAdded)
+			continue;
+
+		if (FGenericTeamId::GetAttitude(Owner, HitActor) == ETeamAttitude::Friendly)
 			continue;
 
 		UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(HitActor);
