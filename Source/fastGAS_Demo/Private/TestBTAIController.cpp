@@ -74,7 +74,8 @@ void ATestBTAIController::Tick(float DeltaTime)
 	{
 		if (auto Target = Samurai->GetLockedOnTarget())
 		{
-			Samurai->SetDesiredMoveDirection(Target->GetActorLocation() - Samurai->GetActorLocation());
+			const FVector Direction = Target->GetActorLocation() - Samurai->GetActorLocation();
+			Samurai->SetDesiredMoveDirection(Direction);
 		}
 	}
 }
