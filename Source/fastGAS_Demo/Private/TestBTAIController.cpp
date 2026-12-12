@@ -78,6 +78,11 @@ void ATestBTAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimul
 {
 	if (Stimulus.WasSuccessfullySensed())
 	{
+		if (UBlackboardComponent* BB = GetBlackboardComponent())
+		{
+			BB->SetValueAsObject(TEXT("TargetActor"), Actor);
+		}
+
 		if (ASamuraiCharacter* Samurai = Cast<ASamuraiCharacter>(GetPawn()))
 		{
 			Samurai->SetLockOnTarget(Actor);
@@ -87,8 +92,13 @@ void ATestBTAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimul
 
 void ATestBTAIController::HandleTargetPerceptionForgotten(AActor* Actor)
 {
-	if (GetFocusActorForPriority(EAIFocusPriority::Gameplay) == Actor)
+	UBlackboardComponent* BB = GetBlackboardComponent();
+	if (!BB)
+		return;
+
+	if (BB->GetValueAsObject(TEXT("TargetActor")) == Actor)
 	{
+		BB->ClearValue(TEXT("TargetActor"));
 		if (ASamuraiCharacter* Samurai = Cast<ASamuraiCharacter>(GetPawn()))
 		{
 			Samurai->LockOff();
