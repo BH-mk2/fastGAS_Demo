@@ -37,12 +37,6 @@ void ATestBTAIController::OnPossess(APawn* InPawn)
 	if (BehaviorTreeAsset)
 	{
 		RunBehaviorTree(BehaviorTreeAsset);
-
-		if (UBlackboardComponent* BB = GetBlackboardComponent())
-		{
-			APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(GetWorld(), 0);
-			BB->SetValueAsObject(TEXT("TargetActor"), PlayerPawn);
-		}
 	}
 
 	if (UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(InPawn))
