@@ -83,7 +83,7 @@ TWeakObjectPtr<AActor> UPlayerCombatComponent::SearchTarget()
 	// 2. カメラ前方にいるものだけにフィルターする
 	const FVector ViewForward = OwnerSamurai->GetViewRotation().Vector();
 
-	double BestLength = -1.0f;
+	double BestLength = MAX_dbl;
 	AActor* BestTarget = nullptr;
 
 	for (FHitResult& Enemy : OutHits)
@@ -108,7 +108,7 @@ TWeakObjectPtr<AActor> UPlayerCombatComponent::SearchTarget()
 		if (DotProduct < 0.0f)
 			continue;
 
-		if (ToTargetLength > BestLength)
+		if (ToTargetLength < BestLength)
 		{
 			BestLength = ToTargetLength;
 			BestTarget = TargetActor;
