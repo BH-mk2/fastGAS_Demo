@@ -64,6 +64,7 @@ void ATestBTAIController::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	/*
 	if (ASamuraiCharacter* Samurai = Cast<ASamuraiCharacter>(GetPawn()))
 	{
 		if (auto Target = Samurai->GetLockedOnTarget())
@@ -72,6 +73,7 @@ void ATestBTAIController::Tick(float DeltaTime)
 			Samurai->SetDesiredMoveDirection(Direction);
 		}
 	}
+	//*/
 }
 
 void ATestBTAIController::HandleTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
