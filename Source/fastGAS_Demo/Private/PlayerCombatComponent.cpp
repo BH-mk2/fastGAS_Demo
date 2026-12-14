@@ -125,7 +125,7 @@ void UPlayerCombatComponent::SwitchLockOnTarget(float InputX, float InputY)
 		const FVector ToCandidate = (CandidateLoc - CurrentTargetLoc).GetSafeNormal();
 		const float CandidateDot = FVector::DotProduct(InputDirWorld, ToCandidate);
 
-		if (CandidateDot <= 0.5f)
+		if (CandidateDot < 0.0f)
 			continue;
 
 		const float AngleScore = CandidateDot;

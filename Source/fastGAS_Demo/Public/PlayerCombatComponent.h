@@ -34,7 +34,7 @@ protected:
 	float LockOnRadius = 1500.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
-	float MaxSwitchDistance= 300.0f;
+	float MaxSwitchDistance= 1500.0f;
 
 private:
 	TWeakObjectPtr<AActor> SearchTarget();
