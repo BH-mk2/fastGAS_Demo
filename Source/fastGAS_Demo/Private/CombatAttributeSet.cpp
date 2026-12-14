@@ -3,6 +3,8 @@
 
 #include "CombatAttributeSet.h"
 #include "GameplayEffectExtension.h"
+#include "Perception/AISense_Damage.h"
+
 #include "CombatGameplayTags.h"
 
 UCombatAttributeSet::UCombatAttributeSet()
@@ -34,6 +36,30 @@ void UCombatAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCall
     if (Data.EvaluatedData.Attribute == GetHealthAttribute())
     {
         SetHealth(FMath::Clamp(GetHealth(), 0.0f, GetMaxHealth()));
+
+        // ダメージの感覚イベントを送信
+        if (Data.EvaluatedData.Magnitude < 0.0f)
+        {
+            do {
+                AActor* DamagedActor = Data.Target.GetAvatarActor();
+                if (!DamagedActor)
+                    break;
+                UWorld* World = DamagedActor->GetWorld();
+                if (!World)
+                    break;
+                AActor* Instigator = Data.EffectSpec.GetContext().GetInstigator();
+                if (!Instigator || Instigator == DamagedActor)
+                    break;
+                auto HitResult = Data.EffectSpec.GetContext().GetHitResult();
+                if (!HitResult)
+                    break;
+                auto ImpactPoint = Data.EffectSpec.GetContext().GetHitResult()->ImpactPoint;
+                UAISense_Damage::ReportDamageEvent(
+                    World, DamagedActor, Instigator,
+                    FMath::Abs(Data.EvaluatedData.Magnitude),
+                    Instigator->GetActorLocation(), HitResult ? ImpactPoint : DamagedActor->GetActorLocation());
+            } while (false);
+        }
 
         if (GetHealth() <= 0.0f)
         {
