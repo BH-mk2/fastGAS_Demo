@@ -9,7 +9,7 @@ UCombatThreatSubsystem::UCombatThreatSubsystem()
 
 int32 UCombatThreatSubsystem::RegisterThreat(const FCombatThreatShape Shape)
 {
-	int32 Id = IdCounter;
+	int32 Id = IdCounter++;
 
 	Shapes.Add(Id, Shape);
 
@@ -41,6 +41,28 @@ void UCombatThreatSubsystem::QueryThreatAtLocation(const AActor* Querier, const 
 
 		const FVector LocalPosition = Shape.Transform.InverseTransformPosition(CurrentLocation);
 		const FBox Box = FBox(-Shape.Extent, Shape.Extent);
+
+#if ENABLE_DRAW_DEBUG
+		DrawDebugBox(
+			GetWorld(),
+			Shape.Transform.GetLocation(),
+			Shape.Extent,
+			Shape.Transform.GetRotation(),
+			FColor(255, 0, 0, 125),
+			false,
+			0.1f
+		);
+		DrawDebugSphere(
+			GetWorld(),
+			CurrentLocation,
+			10.0f,
+			1,
+			FColor::White,
+			false,
+			0.1f
+		);
+#endif
+
 		if (Box.IsInsideOrOn(LocalPosition))
 		{
 			OutThreats.Add(Shape);
