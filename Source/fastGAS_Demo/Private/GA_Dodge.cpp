@@ -33,20 +33,6 @@ void UGA_Dodge::ActivateAbility(
 		return;
 	}
 
-	APlayerController* PC = Cast<APlayerController>(CurrentActorInfo->PlayerController);
-	if (!PC)
-	{
-		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
-		return;
-	}
-
-	UEnhancedPlayerInput* EPI = Cast<UEnhancedPlayerInput>(PC->PlayerInput);
-	if (!EPI)
-	{
-		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
-		return;
-	}
-
 	const FVector DesiredDir = Character->GetDesiredMoveDirection();
 	UE_LOG(LogTemp, Warning, TEXT("UGA_Dodge: DesiredDir: %s"), *DesiredDir.ToCompactString());
 
@@ -69,6 +55,7 @@ void UGA_Dodge::ActivateAbility(
 
 		const FRotator DesiredRot = DesiredDir.Rotation();
 		const float AngleDiff = (DesiredRot - Character->GetActorRotation()).GetNormalized().Yaw;
+		UE_LOG(LogTemp, Warning, TEXT("[UGA_Dodge] AngleDiff:%f"), AngleDiff);
 
 		// 前
 		if (-45.0f <= AngleDiff && AngleDiff <= 45.0f)
