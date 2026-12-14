@@ -426,6 +426,15 @@ void ASamuraiCharacter::SetLockOnTarget(TWeakObjectPtr<AActor> Target)
 		return;
 	}
 
+	if (LockedOnTarget == Target)
+	{
+		return;
+	}
+	else
+	{
+		LockOff();
+	}
+
 	LockedOnTarget = Target;
 
 	LockedOnTarget->OnDestroyed.AddUniqueDynamic(this, &ASamuraiCharacter::OnTargetDestroyed);
