@@ -62,6 +62,91 @@ void UPlayerCombatComponent::ToggleLockOnTarget()
 	OwnerSamurai->SetLockOnTarget(Target);
 }
 
+void UPlayerCombatComponent::SwitchLockOnTarget(float InputX, float InputY)
+{
+	if (!OwnerSamurai)
+	{
+		return;
+	}
+
+	auto LockedOnTarget = OwnerSamurai->GetLockedOnTarget();
+	if (!LockedOnTarget)
+		return;
+
+	const TArray<TEnumAsByte<EObjectTypeQuery>> ObjectTypes = { UEngineTypes::ConvertToObjectType(ECC_Pawn) };
+	constexpr bool bTraceComplex = false;
+	const TArray<AActor*> ActorsToIgnore = { OwnerSamurai };
+	TArray<FHitResult> OutHits;
+
+	// 球を飛ばす
+	const FVector Start = OwnerSamurai->GetActorLocation();
+	const FVector End = Start;
+	bool bHit = UKismetSystemLibrary::SphereTraceMultiForObjects(this, Start, End, LockOnRadius, ObjectTypes, bTraceComplex, ActorsToIgnore, EDrawDebugTrace::ForDuration, OutHits, true);
+
+	// カメラ前方にいるものだけにフィルターする
+	const FVector ViewForward = OwnerSamurai->GetViewRotation().Vector();
+
+	const FRotator ControlRot = OwnerSamurai->GetControlRotation();
+	const FRotationMatrix RotMat = FRotationMatrix(ControlRot);
+	const FVector CamRight = RotMat.GetScaledAxis(EAxis::Y);
+	const FVector CamUp= RotMat.GetScaledAxis(EAxis::Z);
+	const FVector InputDirWorld = (CamRight * InputX + CamUp * InputY).GetSafeNormal();
+
+	float BestScore = MIN_flt;
+	AActor* BestTarget = nullptr;
+
+	for (FHitResult& Enemy : OutHits)
+	{
+		const auto TargetActor = Enemy.GetActor();
+		if (!TargetActor)
+			continue;
+
+		if (TargetActor == LockedOnTarget)
+			continue;
+
+		// 死亡している場合は無視
+		if (UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor))
+		{
+			if (TargetASC->HasMatchingGameplayTag(CombatGameplayTags::CGTAG_STATE_Dead))
+				continue;
+		}
+
+		const FVector ForwardVec = ViewForward;
+		const FVector ToTargetVec = TargetActor->GetActorLocation() - OwnerSamurai->GetActorLocation();
+		const FVector ToTargetNormal = ToTargetVec.GetSafeNormal2D();
+		const float DotProduct = FVector::DotProduct(ForwardVec, ToTargetNormal);
+
+		// 正面ではないものは無視
+		if (DotProduct < 0.0f)
+			continue;
+
+		const FVector CurrentTargetLoc = LockedOnTarget->GetActorLocation();
+		const FVector CandidateLoc = TargetActor->GetActorLocation();
+		const FVector ToCandidate = (CandidateLoc - CurrentTargetLoc).GetSafeNormal();
+		const float CandidateDot = FVector::DotProduct(InputDirWorld, ToCandidate);
+
+		if (CandidateDot <= 0.5f)
+			continue;
+
+		const float AngleScore = CandidateDot;
+
+		const float Dist = FVector::Dist(CurrentTargetLoc, CandidateLoc);
+		const float DistScore = 1.0f - FMath::Clamp(Dist / MaxSwitchDistance, 0.0f, 1.0f);
+
+		const float TotalScore = (AngleScore * 0.4f) + (DistScore * 0.6f);
+		if (TotalScore > BestScore)
+		{
+			BestScore = TotalScore;
+			BestTarget = TargetActor;
+		}
+	}
+
+	if (BestTarget)
+	{
+		OwnerSamurai->SetLockOnTarget(BestTarget);
+	}
+}
+
 TWeakObjectPtr<AActor> UPlayerCombatComponent::SearchTarget()
 {
 	if (!OwnerSamurai)

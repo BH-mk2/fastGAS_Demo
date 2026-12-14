@@ -26,9 +26,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Combat|LockOn")
 	void ToggleLockOnTarget();
 
+	UFUNCTION(BlueprintCallable, Category = "Combat|LockOn")
+	void SwitchLockOnTarget(float InputX, float InputY);
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	float LockOnRadius = 1500.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat")
+	float MaxSwitchDistance= 300.0f;
 
 private:
 	TWeakObjectPtr<AActor> SearchTarget();
