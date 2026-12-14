@@ -25,7 +25,9 @@ bool UCombatTokenSubsystem::TryAcquireToken(AActor* Attacker)
 	}
 
 	if (ActiveAttackers.Contains(Attacker))
+	{
 		return true;
+	}
 
 	if ((World->GetTimeSeconds() - LastReleaseTime) < GlobalAtatckCooldown)
 	{
