@@ -180,8 +180,42 @@ void ASamuraiPlayerController::Input_MoveEnd(const FInputActionValue& Value)
 void ASamuraiPlayerController::Input_Look(const FInputActionValue& Value)
 {
 	const FVector2D LookAxisVector = Value.Get<FVector2D>();
-	AddYawInput(LookAxisVector.X);
-	AddPitchInput(LookAxisVector.Y);
+
+	const bool bOldLookSwitchInput = bLookSwitchInput;
+	if (LookAxisVector.IsNearlyZero())
+	{
+		bLookSwitchInput = false;
+	}
+	else
+	{
+		float InputLength = LookAxisVector.Length();
+		if (!bLookSwitchInput)
+		{
+			if (InputLength >= EnterLookSwitchInput)
+			{
+				bLookSwitchInput = true;
+			}
+		}
+		else
+		{
+			if (InputLength <= ExitLookSwitchInput)
+			{
+				bLookSwitchInput = false;
+			}
+		}
+	}
+
+	const bool bNewSwitchInput = (bOldLookSwitchInput == false) && (bLookSwitchInput == true);
+
+	if (ControlledCharacter && ControlledCharacter->GetLockedOnTarget() && bNewSwitchInput)
+	{
+		PlayerCombatComp->SwitchLockOnTarget(LookAxisVector.X, LookAxisVector.Y);
+	}
+	else
+	{
+		AddYawInput(LookAxisVector.X);
+		AddPitchInput(LookAxisVector.Y);
+	}
 }
 
 void ASamuraiPlayerController::Input_Attack(const FInputActionValue& Value)

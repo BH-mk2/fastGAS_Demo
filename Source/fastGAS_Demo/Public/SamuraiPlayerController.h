@@ -48,6 +48,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> LookAction;
 
+	float EnterLookSwitchInput = 0.6f;
+	float ExitLookSwitchInput = 0.2f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<UInputAction> AttackAction;
 
@@ -92,4 +95,6 @@ private:
 	void ExecutePlayerRespawn();
 
 	UUserWidget* MainHUD;
+
+	bool bLookSwitchInput = false;
 };
