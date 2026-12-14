@@ -108,8 +108,11 @@ void UANS_ThreatZone::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequence
 
 void UANS_ThreatZone::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
 {
+	if (!MeshComp)
+		return;
+
 #if ENABLE_DRAW_DEBUG
-	if (auto DebugBox = DebugBoxes.Find(MeshComp); DebugBox->IsValid())
+	if (auto DebugBox = DebugBoxes.Find(MeshComp); DebugBox && DebugBox->IsValid())
 	{
 		(*DebugBox)->DestroyComponent();
 		DebugBoxes.Remove(MeshComp);
