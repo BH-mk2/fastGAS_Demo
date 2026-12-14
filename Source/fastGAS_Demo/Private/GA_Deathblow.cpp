@@ -25,7 +25,14 @@ void UGA_Deathblow::ActivateAbility(
 		return;
 	}
 
+	auto AttackerASC = Attacker->GetAbilitySystemComponent();
+	if (!AttackerASC)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
 
+	AttackerASC->AddLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_Invincible);
 
 	auto TargetActors= UAbilitySystemBlueprintLibrary::GetAllActorsFromTargetData(TriggerEventData->TargetData);
 	if (TargetActors.IsEmpty())
@@ -58,6 +65,14 @@ void UGA_Deathblow::EndAbility(const FGameplayAbilitySpecHandle Handle, const FG
 	{
 		ActiveDeathblowAction->OnFinished.RemoveDynamic(this, &UGA_Deathblow::OnDeathblowActionFinished);
 		ActiveDeathblowAction = nullptr;
+	}
+
+	if (ASamuraiCharacter* Attacker = Cast<ASamuraiCharacter>(GetAvatarActorFromActorInfo()))
+	{
+		if (auto AttackerASC = Attacker->GetAbilitySystemComponent())
+		{
+			AttackerASC->RemoveLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Combat_Invincible);
+		}
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
