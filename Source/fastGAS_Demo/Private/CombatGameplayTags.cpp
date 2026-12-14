@@ -60,6 +60,12 @@ namespace CombatGameplayTags
 	// 判定用
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_COMBAT_Defense_Guard, "Combat.Defense.Guard");
 
+	// 危険検知用
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_THREAT, "Threat");
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_THREAT_Normal, "Threat.Normal");
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_THREAT_Unblockable, "Threat.Unblockable");
+	UE_DEFINE_GAMEPLAY_TAG(CGTAG_THREAT_Projectile, "Threat.Projectile");
+
 	/* Gameplay Cue用 */
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_GAMEPLAYCUE_Hit_Direct, "GameplayCue.Hit.Direct");
 	UE_DEFINE_GAMEPLAY_TAG(CGTAG_GAMEPLAYCUE_Hit_Guard, "GameplayCue.Hit.Guard");
