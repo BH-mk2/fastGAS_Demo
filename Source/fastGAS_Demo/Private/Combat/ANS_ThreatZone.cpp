@@ -2,13 +2,25 @@
 
 
 #include "Combat/ANS_ThreatZone.h"
-#include "Combat/CombatThreatSubsystem.h"
 #include "DrawDebugHelpers.h"
+#include "GameFramework/Character.h"
+#include "Components/CapsuleComponent.h"
+
+#include "Combat/CombatThreatSubsystem.h"
+
 
 static FTransform CalcTransform(AActor* Owner, UWorld* World, USkeletalMeshComponent* MeshComp, const FVector& LocalOffset)
 {
+	FTransform BaseTransform = Owner->GetActorTransform();
+	if (const ACharacter* Character = Cast<ACharacter>(Owner))
+	{
+		if (auto Capsule = Character->GetCapsuleComponent())
+		{
+			BaseTransform.AddToTranslation(FVector(0.0f, 0.0f, -Capsule->GetScaledCapsuleHalfHeight()));
+		}
+	}
 	FTransform Transform = Owner && World->IsGameWorld() ?
-		Owner->GetActorTransform()
+		BaseTransform
 		: FTransform(FRotator(0.0f, 90.0f, 0.0f)) * MeshComp->GetComponentTransform();
 	return FTransform(Transform.GetRotation(), Transform.TransformPosition(LocalOffset));
 }
