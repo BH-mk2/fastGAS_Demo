@@ -18,7 +18,7 @@
 - 複数体戦向けの制御として Behavior Tree カスタムノード群と攻撃権トークン管理（`UCombatTokenSubsystem`）を実装し、同時攻撃の制限や周囲でのストレイフ・間合い取りを成立させています。
 
 ### 3. ストック制による多段階ボスフェーズ
-- とどめ攻撃でゲージ（ストック）を削り切ることで段階が進む多段階フェーズ管理（`UCombatPhaseComponent`）を設計しました。
+- とどめ攻撃でゲージ（ストック）を削り切ることで段階が進む多段階フェーズ管理（`UCombatPhaseComponent`）をデータ駆動で設計しました。
 - フェーズごとに付与するアビリティセット、許可攻撃（居合技など）、とどめ攻撃の演出、体幹崩れからの復帰ルールを動的に切り替えられます。
 
 ---
@@ -34,54 +34,78 @@
 
 ---
 
-## 自分で作った範囲
+## 自分で作った範囲（テンプレートとの区別）
 
-- 自作した範囲（ゲームプレイ C++ / UI / AI 全般） — [`Source/fastGAS_Demo/Public`](Source/fastGAS_Demo/Public) / [`Private`](Source/fastGAS_Demo/Private)
+- 自作したコード（[`Source/fastGAS_Demo/Public`](Source/fastGAS_Demo/Public) / [`Private`](Source/fastGAS_Demo/Private) 配下）
   - アクション・戦闘基盤：`UGameplayAbility` / `UAttributeSet` 派生によるプレイヤー・敵共通の戦闘システム（コンボ・先行入力・ガード・弾き・とどめ攻撃・4方向回避・スプリント・ロックオン・体幹崩れ）
   - AI 基盤：StateTree 用のカスタム Evaluator / Task、Behavior Tree 用のカスタムノード群と攻撃権トークン管理、回転競合を解消するカスタム `AAIController`
   - ボス・ステージ進行管理：多段階ボスフェーズ（ストック制）、チェックポイント復活、エンカウンターゾーン＆開閉バリア、ステージリセット基盤
   - UI・演出：プレイヤー HUD・敵ゲージ・タイトル／ポーズメニュー（UMG）、どこからでも呼び出せる画面トランジション基盤
-- 外部アセット・テンプレートの利用範囲
-  - UE5 ThirdPerson テンプレートをベースにプロジェクトを作成しています（`Source/fastGAS_Demo/Variant_Combat`・`Variant_Platforming`・`Variant_SideScrolling` はテンプレート由来コードです）。
-  - 3D モデル・アニメーション・背景オブジェクト等は外部アセットを使用しています（一覧は末尾を参照）。
-  - ※ライセンスおよびファイルサイズの都合により、`Content/` フォルダはリポジトリ管理対象から除外しています。
+- UE5 テンプレート由来のコード（変更対象外の初期ベース）
+  - `Source/fastGAS_Demo/Variant_Combat`、`Variant_Platforming`、`Variant_SideScrolling`
+  - `Source/fastGAS_Demo/` 直下の `fastGAS_DemoCharacter`、`fastGAS_DemoGameMode`、`fastGAS_DemoPlayerController`（先頭に `Copyright Epic Games` が付いたファイル群）
 
 ---
 
-## 工夫した点・設計判断
+## まず読んでほしいファイル
 
-### アクション・ステージ設計
-1. 歩行速度の単一ソース化と GameplayEffect によるデータ同期（[`CombatAttributeSet`](Source/fastGAS_Demo/Private/CombatAttributeSet.cpp) / [`CombatCharacterBase`](Source/fastGAS_Demo/Private/CombatCharacterBase.cpp)）
-   - 移動速度を随所で直接上書きすると状態不整合や不具合の原因になるため、`UAttributeSet` の結果を正として `CharacterMovementComponent` へ反映する構成にしました。
-   - 速度変更を `GameplayEffect` 経由に統一することで、実行中の行動（ガード・スプリント等）とパラメータが常に同期するようにしています。
-2. InPlace モーションへの柔軟な移動付与（[`ANS_ApplyCurveMovement`](Source/fastGAS_Demo/Private/ANS_ApplyCurveMovement.cpp)）
-   - RootMotion を持たない InPlace モーションに対しても踏み込みやステップ移動を柔軟に調整できるよう、アニメーション上のカーブデータから移動量を与えるカスタム AnimNotifyState を実装しました。
-3. 独自の回転制御と AI 回転処理の競合解消（[`SamuraiCharacter`](Source/fastGAS_Demo/Private/SamuraiCharacter.cpp) / [`SamuraiAIController`](Source/fastGAS_Demo/Private/SamuraiAIController.cpp)）
-   - 攻撃中や回避開始時の向き調整は標準の `CharacterMovement` では詰めきれないと判断し、`ASamuraiCharacter::UpdateRotate` で独自の回転ウィンドウ制御を実装しました。
-   - 実装後に AI の標準回転制御と競合したため、`ASamuraiAIController::UpdateControlRotation` をカスタムして独自回転を阻害しないよう調整しています。
-4. レベル再ロードではなくインターフェースによるリセット制御（[`StageResettable`](Source/fastGAS_Demo/Public/StageResettable.h) / [`StageManagementSubsystem`](Source/fastGAS_Demo/Private/StageManagementSubsystem.cpp)）
-   - チェックポイント復活時のステージリセットにあたり、レベル再ロードでは「一度開いたギミックや永続撃破済みの敵まで戻ってしまう」問題があるため、`IStageResettable` インターフェースを設けてアクターごとにリセット挙動を制御できるようにしました。
-5. 没入感を高める演出の差し込み機構（[`DeathblowAction`](Source/fastGAS_Demo/Private/DeathblowAction.cpp) / [`SamuraiCharacter`](Source/fastGAS_Demo/Private/SamuraiCharacter.cpp)）
-   - オープニングでの抜刀演出に加え、とどめ攻撃のアクションをポリモーフィックに差し替えられる設計とし、任意の `LevelSequence` を用いたシネマティックなとどめ攻撃を組み込めるようにしました。
+設計や実装の雰囲気がつかみやすい代表的なクラスです。
 
-### UI 設計
-- どこからでも使える画面トランジション基盤（[`UIManagerSubsystem`](Source/fastGAS_Demo/Private/UIManagerSubsystem.cpp) / [`UISettings`](Source/fastGAS_Demo/Public/UISettings.h)）
-  - データ読み込み時の処理落ち・アセット未ロードの見え方対策と没入感向上のため、画面トランジション機能を導入しました。
-  - `ULocalPlayerSubsystem` を継承してどのクラスからも呼び出せるようにしつつ、トランジション用ウィジェット／画像を `UDeveloperSettings` 継承クラスから設定・取得できる構成にしています。
-- HUD・メニューの視認性と手触り
-  - プレイヤー用 HUD・敵ゲージ類をすべて UMG で制作し、タイトルメニューやポーズメニューでは点滅や選択項目の滑らかな移動演出を加えて操作時の手触りを高めています。
-
-### AI 設計
-- カスタム StateTree Evaluator による状況集約と攻防バランス調整（[`STE_CombatContext`](Source/fastGAS_Demo/Private/STE_CombatContext.cpp)）
-  - プレイヤーの状態把握と攻撃頻度のバランス調整のため、`FStateTreeEvaluatorCommonBase` を継承したカスタム Evaluator を実装。距離・角度・双方のタグ・プレイヤーの攻撃開始イベント・連続弾き回数などを集約して StateTree の遷移条件へ供給しています。
-- 複数体戦向けの攻撃権トークン管理と Behavior Tree 制御（[`CombatTokenSubsystem`](Source/fastGAS_Demo/Private/CombatTokenSubsystem.cpp) / [`BTDecorator_ReserveAttackToken`](Source/fastGAS_Demo/Private/BTDecorator_ReserveAttackToken.cpp) / [`BTTask_CombatStrafe`](Source/fastGAS_Demo/Private/BTTask_CombatStrafe.cpp)）
-  - 複数の敵が一斉に攻撃してくる理不尽さを防ぐため、`UWorldSubsystem` による攻撃権トークン管理（同時攻撃数制限・全体／個別クールダウン）と、待機中の周囲ストレイフ移動・囲み距離判定（[`BTService_IsInSurroundRange`](Source/fastGAS_Demo/Private/BTService_IsInSurroundRange.cpp)）を実装しています。
+| ファイル | 役割 |
+|---|---|
+| [`CombatAttributeSet.cpp`](Source/fastGAS_Demo/Private/CombatAttributeSet.cpp) | 体力・体幹・移動速度・ストック数・弾き反射率の管理とブレイクイベント発火 |
+| [`GA_Guard.cpp`](Source/fastGAS_Demo/Private/GA_Guard.cpp) | ガード・弾き（ジャストガード）の判定切替と、時間経過でスタックする体幹回復 GE 制御 |
+| [`DeathblowAction.cpp`](Source/fastGAS_Demo/Private/DeathblowAction.cpp) | 通常演出（カメラズーム＆シェイク）と Level Sequence 演出を差し替え可能なとどめ攻撃基盤 |
+| [`CombatPhaseComponent.cpp`](Source/fastGAS_Demo/Private/CombatPhaseComponent.cpp) | ストック制によるボスの多段階フェーズ遷移と、体幹崩れ／HP0 時の分岐ルール管理 |
+| [`CombatTokenSubsystem.cpp`](Source/fastGAS_Demo/Private/CombatTokenSubsystem.cpp) | 複数体の敵に対する攻撃権トークン（同時攻撃数制限・全体／個別クールダウン）管理 |
+| [`STE_CombatContext.cpp`](Source/fastGAS_Demo/Private/STE_CombatContext.cpp) | StateTree 用カスタム Evaluator（距離・角度・プレイヤー攻撃検知・連続弾き回数の集約） |
 
 ---
 
-## 詳細ドキュメント（技術者向け）
+## 工夫した点（課題 → 工夫 → 結果）
 
-仕様・状態遷移・クラス設計の詳細は [`Docs/`](Docs) にまとめています。
+### 1. 複数戦における攻撃権トークン管理と間合い取り
+- 課題：複数の敵を配置した際、全員が一斉に押し寄せてくる「いかにも CPU 的な不自然な動き」になってしまい、戦闘の駆け引きが成立しなかった。
+- 工夫：`UWorldSubsystem` による攻撃権トークン管理（[`CombatTokenSubsystem`](Source/fastGAS_Demo/Private/CombatTokenSubsystem.cpp)）で同時攻撃数と全体／個別クールダウンを制限し、Behavior Tree 側でトークン予約（[`BTDecorator_ReserveAttackToken`](Source/fastGAS_Demo/Private/BTDecorator_ReserveAttackToken.cpp)）・周囲ストレイフ移動（[`BTTask_CombatStrafe`](Source/fastGAS_Demo/Private/BTTask_CombatStrafe.cpp)）・囲み距離判定（[`BTService_IsInSurroundRange`](Source/fastGAS_Demo/Private/BTService_IsInSurroundRange.cpp)）を実装した。
+- 結果：同時に攻撃してくる敵を絞れたことで、対人戦を意識させる「緩急」や「静と動」が生まれ、わらわらと一斉に襲い掛かる不自然さを解消できた（※現在はテストレベルで検証済み、本編ステージへ統合予定）。
+
+### 2. モーションの重みに合わせた独自回転制御と AI 回転の競合解消
+- 課題：アクションゲームに不可欠な「重いモーションでの緩やかな回転」と「軽いモーションでの即座の回転」の使い分けが標準の `CharacterMovement` では詰めきれず、さらに AI 側の標準回転制御とも競合した。
+- 工夫：[`ASamuraiCharacter::UpdateRotate`](Source/fastGAS_Demo/Private/SamuraiCharacter.cpp) に即時回転・滑らか回転ウィンドウによる独自回転制御を実装し、あわせて [`ASamuraiAIController::UpdateControlRotation`](Source/fastGAS_Demo/Private/SamuraiAIController.cpp) をカスタムして独自回転を阻害しないよう調整した。
+- 結果：モーションの重さ・軽さに応じた回転の使い分けができるようになり、アクションゲームとしての操作感・手触りの最低ラインをしっかり満たすことができた。
+
+### 3. 移動速度の単一ソース化と GameplayEffect によるデータ同期
+- 課題：ガード・スプリント・ストレイフなど移動速度を変更するアクションが増えてくると、各所で直接速度を上書きする作りでは状態の競合や戻し忘れが発生し、収拾がつかなくなる懸念があった。
+- 工夫：移動速度の決定は [`UCombatAttributeSet`](Source/fastGAS_Demo/Private/CombatAttributeSet.cpp) の結果を正として [`ACombatCharacterBase`](Source/fastGAS_Demo/Private/CombatCharacterBase.cpp) から `CharacterMovementComponent` へ同期し、速度変更はすべて `GameplayEffect` 経由に統一した。
+- 結果：速度を変える箇所が増えても行動状態とパラメータの整合が崩れにくくなり、機能追加に対して破綻しにくい良い安全装置（ハーネス）として機能している。
+
+### その他の主な設計判断
+- InPlace モーションへの柔軟な移動付与（[`ANS_ApplyCurveMovement`](Source/fastGAS_Demo/Private/ANS_ApplyCurveMovement.cpp)）：アニメーション上のカーブデータから移動量を与えるカスタム AnimNotifyState を作成し、RootMotion に頼らず踏み込み・ステップ距離を調整可能にした。
+- レベル再ロードではなくインターフェースによるステージリセット（[`StageResettable`](Source/fastGAS_Demo/Public/StageResettable.h) / [`StageManagementSubsystem`](Source/fastGAS_Demo/Private/StageManagementSubsystem.cpp)）：一度開いたギミックや永続撃破済みの敵まで初期化してしまうレベル再ロードを避け、アクター単位でリセット挙動を制御できるようにした。
+- どこからでも使える画面トランジション基盤（[`UIManagerSubsystem`](Source/fastGAS_Demo/Private/UIManagerSubsystem.cpp) / [`UISettings`](Source/fastGAS_Demo/Public/UISettings.h)）：読み込み時の処理落ち・アセット未ロードの見え方対策と没入感向上のため、`ULocalPlayerSubsystem` と `UDeveloperSettings` でフェード演出を一元管理した。
+
+---
+
+## C++ と Blueprint の役割分担・リポジトリ方針
+
+### C++ と Blueprint の分け方
+- C++：GAS の戦闘コアロジック、アトリビュート計算、状態遷移、AI のカスタムノード（StateTree / Behavior Tree）、各 Subsystem・インターフェース定義など、構造や再利用性が重要な基盤処理を担当。
+- Blueprint：モンタージュや GameplayEffect・アビリティの数値調整、キャラクターごとのフェーズ設定（`PhaseConfigs`）、StateTree / Behavior Tree のアセット構築、UMG ウィジェットのレイアウトおよびメニュー演出（点滅・選択項目の移動アニメーション）を担当。
+
+### 素材（Content）をリポジトリに含めていない理由
+- 3D モデル・アニメーション・背景オブジェクトには Fab 等の外部アセットを利用しており、ライセンス規約（再配布禁止）およびリポジトリ容量の都合から、`Content/` フォルダは `.gitignore` で管理対象外としています。
+
+### まだ作っていないもの（今後の課題）
+- Behavior Tree＋攻撃権トークンによる複数戦 AI の本編ステージへの組み込み（現在はテストレベルで検証中、動画にも反映予定）
+- アイテムシステム（回復薬・鍵・インベントリ等）や汎用インタラクト機能
+- 回避時の無敵判定の C++ 側組み込み
+- 体幹削り値・体幹防御値などの細かなステータス拡張
+
+---
+
+## 設計ドキュメント（図解あり）
+
+仕様・状態遷移・クラス設計の詳細は [`Docs/`](Docs) にまとめています。状態遷移図・クラス構成図は Mermaid 記法で記述しているため、GitHub 上でそのまま図として閲覧できます。
 
 - [要素一覧（00_all_elements.md）](Docs/00_all_elements.md)
 - [仕様・状態遷移図（01_specification_and_state_transition.md）](Docs/01_specification_and_state_transition.md)
