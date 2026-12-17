@@ -34,9 +34,13 @@ void UGA_Guard::ActivateAbility(
 		return;
 	}
 
+	IsReleasedParry = false;
 	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character);
 	ASC->AddLooseGameplayTag(CombatGameplayTags::CGTAG_STATE_Action_Parry);
-	GetWorld()->GetTimerManager().SetTimer(ParryTimerHandle, this, &UGA_Guard::ReleaseParry, ParrySec, false);
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(ParryTimerHandle, this, &UGA_Guard::ReleaseParry, ParrySec, false);
+	}
 
 	// ガード中常時発動するGEを起動
 	{
@@ -86,24 +90,17 @@ void UGA_Guard::ActivateAbility(
 
 	WaitHitTask->EventReceived.AddDynamic(this, &UGA_Guard::OnHitBlockReceived);
 	WaitHitTask->ReadyForActivation();
-
-	// 弾きを成功させたときのタスク
-	UAbilityTask_WaitGameplayEvent* WaitParryTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(
-		this,
-		CombatGameplayTags::CGTAG_EVENT_Combat_ParrySuccess,
-		nullptr,
-		false,
-		true
-	);
-
-	WaitParryTask->EventReceived.AddDynamic(this, &UGA_Guard::OnParrySuccessReceived);
-	WaitParryTask->ReadyForActivation();
 }
 
 void UGA_Guard::EndAbility(
 	const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(ParryTimerHandle);
+	}
+
 	if (!IsReleasedParry)
 	{
 		ReleaseParry();
@@ -142,7 +139,12 @@ void UGA_Guard::OnGuardEndEventReceived(FGameplayEventData payload)
 
 void UGA_Guard::ReleaseParry()
 {
-	IsReleasedParry = false;
+	if (IsReleasedParry)
+	{
+		return;
+	}
+
+	IsReleasedParry = true;
 	ACombatCharacterBase* Character = GetCombatCharacter();
 	if (!Character)
 		return;
@@ -166,23 +168,6 @@ void UGA_Guard::OnHitBlockReceived(FGameplayEventData Payload)
 		}
 		CurrentGuardPostureGECount = 0;
 	}
-}
-
-void UGA_Guard::OnParrySuccessReceived(FGameplayEventData Payload)
-{
-	ACombatCharacterBase* Character = GetCombatCharacter();
-	if (!Character)
-		return;
-
-	UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character);
-	if (!SourceASC)
-		return;
-
-	AActor* TargetActor = const_cast<AActor*>(Payload.Instigator.Get());
-	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(TargetActor);
-	
-	if (!TargetASC)
-		return;
 }
 
 void UGA_Guard::OnGuardPostureStack()

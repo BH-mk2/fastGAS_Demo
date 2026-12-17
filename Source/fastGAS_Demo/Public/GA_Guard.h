@@ -66,9 +66,6 @@ private:
 	UFUNCTION()
 	void OnHitBlockReceived(FGameplayEventData Payload);
 
-	UFUNCTION()
-	void OnParrySuccessReceived(FGameplayEventData Payload);
-
 	FActiveGameplayEffectHandle PassiveGuardEffectHandle;
 
 	FActiveGameplayEffectHandle GuardPostureEffectHandle;
