@@ -1,5 +1,16 @@
 #include "Combat/CombatThreatSubsystem.h"
 
+#if ENABLE_DRAW_DEBUG
+#include "HAL/IConsoleManager.h"
+
+static TAutoConsoleVariable<bool> CVarCombatDebugDrawThreat(
+	TEXT("combat.DebugDrawThreat"),
+	false,
+	TEXT("Draw debug shapes for CombatThreatSubsystem queries."),
+	ECVF_Default
+);
+#endif
+
 UCombatThreatSubsystem::UCombatThreatSubsystem()
 {
 }
@@ -40,24 +51,27 @@ void UCombatThreatSubsystem::QueryThreatAtLocation(const AActor* Querier, const 
 		const FBox Box = FBox(-Shape.Extent, Shape.Extent);
 
 #if ENABLE_DRAW_DEBUG
-		DrawDebugBox(
-			GetWorld(),
-			Shape.Transform.GetLocation(),
-			Shape.Extent,
-			Shape.Transform.GetRotation(),
-			FColor(255, 0, 0, 125),
-			false,
-			0.1f
-		);
-		DrawDebugSphere(
-			GetWorld(),
-			CurrentLocation,
-			10.0f,
-			1,
-			FColor::White,
-			false,
-			0.1f
-		);
+		if (CVarCombatDebugDrawThreat.GetValueOnGameThread())
+		{
+			DrawDebugBox(
+				GetWorld(),
+				Shape.Transform.GetLocation(),
+				Shape.Extent,
+				Shape.Transform.GetRotation(),
+				FColor(255, 0, 0, 125),
+				false,
+				0.1f
+			);
+			DrawDebugSphere(
+				GetWorld(),
+				CurrentLocation,
+				10.0f,
+				1,
+				FColor::White,
+				false,
+				0.1f
+			);
+		}
 #endif
 
 		if (Box.IsInsideOrOn(LocalPosition))
