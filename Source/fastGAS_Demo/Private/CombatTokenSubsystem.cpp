@@ -26,7 +26,7 @@ bool UCombatTokenSubsystem::TryAcquireToken(AActor* Attacker)
 		return true;
 	}
 
-	if ((World->GetTimeSeconds() - LastReleaseTime) < GlobalAtatckCooldown)
+	if ((World->GetTimeSeconds() - LastReleaseTime) < GlobalAttackCooldown)
 	{
 		return false;
 	}

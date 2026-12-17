@@ -17,7 +17,7 @@ public:
 	int32 MaxConcurrentAttackers = 1;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
-	float GlobalAtatckCooldown = 1.8f;
+	float GlobalAttackCooldown = 1.8f;
 
 	// 一度攻撃した敵が再度攻撃権を取得できるまでの時間(秒)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
