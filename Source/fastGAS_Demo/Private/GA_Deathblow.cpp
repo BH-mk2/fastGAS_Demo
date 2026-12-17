@@ -1,6 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "GA_Deathblow.h"
 #include "SamuraiCharacter.h"
 #include "DeathblowAction.h"

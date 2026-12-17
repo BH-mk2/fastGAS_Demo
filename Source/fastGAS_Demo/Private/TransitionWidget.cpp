@@ -1,6 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "TransitionWidget.h"
 
 void UTransitionWidget::StartFadeOut(float Duration, FOnTransitionFinished InOnFinished)

@@ -1,6 +1,3 @@
-// Fill out your copyright notice in the Description page of Project Settings.
-
-
 #include "BTTask_CombatStrafe.h"
 #include "AIController.h"
 #include "AbilitySystemComponent.h"
