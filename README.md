@@ -86,6 +86,21 @@
 
 ---
 
+## 参考にした作品と設計で意識した点
+
+「こうした剣戟アクションの仕組みを UE5 と C++ でどう構築すれば成立するか」を検証・再構築することを目的として制作しました。
+
+### 参考にした作品・要素
+- SEKIRO: SHADOWS DIE TWICE：弾き・体幹ゲージ・とどめ攻撃・複数ストック制による剣戟の攻防ループを参考にしました。
+- 鬼武者最新作：オープニングの抜刀演出から操作へシームレスに遷移する導入演出を参考にしました。
+
+### 自分で考え・設計でこだわった点
+- キャラクターとコントローラの責務境界の整理（[`SamuraiCharacter`](Source/fastGAS_Demo/Private/SamuraiCharacter.cpp) / [`SamuraiPlayerController`](Source/fastGAS_Demo/Private/SamuraiPlayerController.cpp) / [`SamuraiAIController`](Source/fastGAS_Demo/Private/SamuraiAIController.cpp)）：プレイヤーと敵 AI が同じ戦闘キャラクター基盤を共有する構成のため、入力・AI 制御側の処理とキャラクター本体のアクション実行が混在しないよう境界を意識して整理しました。
+- 移動速度の一元管理：速度変更箇所が増えても破綻しないよう、`UCombatAttributeSet` と `GameplayEffect` に集約する構成を自ら設計しました。
+- 実プレイ上の違和感からの改善：複数戦での攻撃権トークンによる緩急の調整や、モーションの重さに合わせた回転制御など、動かして気になった箇所を設計に落とし込んでいます。
+
+---
+
 ## C++ と Blueprint の役割分担・リポジトリ方針
 
 ### C++ と Blueprint の分け方
