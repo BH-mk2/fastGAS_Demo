@@ -1,6 +1,6 @@
 # fastGAS_Demo
 
-[![プレイ動画を見る（YouTube）](https://img.youtube.com/vi/i4_mXGO-sZA/maxresdefault.jpg)](https://youtu.be/i4_mXGO-sZA)
+[![プレイ動画を見る（YouTube）](https://img.youtube.com/vi/s9FdQOefT28/maxresdefault.jpg)](https://youtu.be/s9FdQOefT28)
 
 > UE5 と C++（Gameplay Ability System）で制作した 3D 剣戟アクション（個人制作・約2か月）
 
