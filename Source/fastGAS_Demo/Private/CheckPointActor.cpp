@@ -31,25 +31,27 @@ void ACheckPointActor::ActivateCheckpoint(APawn* PlayerPawn, bool bIsReset)
 	}
 
 	// サブシステムに復活地点を登録
-	if (UStageManagementSubsystem* StageSubsystem = GetWorld()->GetSubsystem<UStageManagementSubsystem>())
+	UStageManagementSubsystem* StageSubsystem = GetWorld()->GetSubsystem<UStageManagementSubsystem>();
+	if (!StageSubsystem)
+		return;
+
+	StageSubsystem->SetRespawnTransform(RespawnPoint->GetComponentTransform());
+
+	if (bIsReset)
 	{
-		StageSubsystem->SetRespawnTransform(RespawnPoint->GetComponentTransform());
+		// プレイヤーのパラメータを全快
+		if (!RestorePlayerGE)
+			return;
 
-		if (bIsReset)
-		{
-			// プレイヤーのパラメータを全快
-			if (RestorePlayerGE)
-			{
-				if (UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(PlayerPawn))
-				{
-					FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
-					Context.AddSourceObject(this);
-					ASC->ApplyGameplayEffectToSelf(RestorePlayerGE.GetDefaultObject(), 1.0f, Context);
-				}
-			}
+		UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(PlayerPawn);
+		if (!ASC)
+			return;
 
-			StageSubsystem->ResetStage();
-		}
+		FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+		Context.AddSourceObject(this);
+		ASC->ApplyGameplayEffectToSelf(RestorePlayerGE.GetDefaultObject(), 1.0f, Context);
+
+		StageSubsystem->ResetStage();
 	}
 }
 

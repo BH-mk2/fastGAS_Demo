@@ -106,21 +106,19 @@ void UGA_Guard::EndAbility(
 		ReleaseParry();
 	}
 
+	if (ACombatCharacterBase* Character = GetCombatCharacter())
 	{
-		if (ACombatCharacterBase* Character = GetCombatCharacter())
+		if (UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character))
 		{
-			if (UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character))
-			{
-				SourceASC->RemoveActiveGameplayEffect(PassiveGuardEffectHandle);
-				SourceASC->RemoveActiveGameplayEffect(GuardPostureEffectHandle);
-			}
+			SourceASC->RemoveActiveGameplayEffect(PassiveGuardEffectHandle);
+			SourceASC->RemoveActiveGameplayEffect(GuardPostureEffectHandle);
 		}
-		PassiveGuardEffectHandle.Invalidate();
-		GuardPostureEffectHandle.Invalidate();
-		if (UWorld* World = GetWorld())
-		{
-			World->GetTimerManager().ClearTimer(TimerHandleForGuardPostureStack);
-		}
+	}
+	PassiveGuardEffectHandle.Invalidate();
+	GuardPostureEffectHandle.Invalidate();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(TimerHandleForGuardPostureStack);
 	}
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
@@ -160,14 +158,15 @@ void UGA_Guard::OnHitBlockReceived(FGameplayEventData Payload)
 	MontageJumpToSection(HitSectionName);
 
 	// スタックしてきた体幹回復GEをリセット
-	if (ACombatCharacterBase* Character = GetCombatCharacter())
+	ACombatCharacterBase* Character = GetCombatCharacter();
+	if (!Character)
+		return;
+
+	if (UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character))
 	{
-		if (UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Character))
-		{
-			ASC->RemoveActiveGameplayEffect(GuardPostureEffectHandle);
-		}
-		CurrentGuardPostureGECount = 0;
+		ASC->RemoveActiveGameplayEffect(GuardPostureEffectHandle);
 	}
+	CurrentGuardPostureGECount = 0;
 }
 
 void UGA_Guard::OnGuardPostureStack()

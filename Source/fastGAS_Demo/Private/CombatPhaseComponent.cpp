@@ -218,19 +218,20 @@ void UCombatPhaseComponent::EnterStaggeredState(ECombatStaggerReason Reason, con
 		? Rule.bRecoverFromZeroHealth
 		: Rule.bRecoverFromPostureBreak;
 
-	if (UWorld* World = GetWorld())
+	UWorld* World = GetWorld();
+	if (!World)
+		return;
+
+	World->GetTimerManager().ClearTimer(StaggerRecoveryTimerHandle);
+	if (bShouldRecover)
 	{
-		World->GetTimerManager().ClearTimer(StaggerRecoveryTimerHandle);
-		if (bShouldRecover)
-		{
-			World->GetTimerManager().SetTimer(
-				StaggerRecoveryTimerHandle,
-				this,
-				&UCombatPhaseComponent::OnStaggerRecoveryExpired,
-				Rule.StaggerRecoverSeconds,
-				false
-			);
-		}
+		World->GetTimerManager().SetTimer(
+			StaggerRecoveryTimerHandle,
+			this,
+			&UCombatPhaseComponent::OnStaggerRecoveryExpired,
+			Rule.StaggerRecoverSeconds,
+			false
+		);
 	}
 }
 
@@ -262,10 +263,12 @@ void UCombatPhaseComponent::OnStaggerRecoveryExpired()
 
 void UCombatPhaseComponent::AdvanceToNextPhase()
 {
-	if (UWorld* World = GetWorld())
-	{
-		World->GetTimerManager().ClearTimer(StaggerRecoveryTimerHandle);
-	}
+	UWorld* World = GetWorld();
+	if (!World)
+		return;
+
+	World->GetTimerManager().ClearTimer(StaggerRecoveryTimerHandle);
+
 	if (!OwnerASC || !OwnerAttributeSet)
 	{
 		return;
@@ -307,16 +310,17 @@ void UCombatPhaseComponent::OnIncapacitatedTagChanged(FGameplayTag Tag, int32 Ne
 {
 	if (NewCount == 0)
 	{
-		if (UWorld* World = GetWorld())
-		{
-			TWeakObjectPtr<UCombatPhaseComponent> WeakThis(this);
-			World->GetTimerManager().SetTimerForNextTick([WeakThis]()
+		UWorld* World = GetWorld();
+		if (!World)
+			return;
+
+		TWeakObjectPtr<UCombatPhaseComponent> WeakThis(this);
+		World->GetTimerManager().SetTimerForNextTick([WeakThis]()
+			{
+				if (WeakThis.IsValid())
 				{
-					if (WeakThis.IsValid())
-					{
-						WeakThis->AdvanceToNextPhase();
-					}
-				});
-		}
+					WeakThis->AdvanceToNextPhase();
+				}
+			});
 	}
 }

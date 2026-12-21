@@ -79,12 +79,14 @@ void UBTTask_CombatStrafe::TickTask(UBehaviorTreeComponent& OwnerComp, uint8* No
 		return;
 	}
 
-	if (AAIController* AICon = OwnerComp.GetAIOwner())
-	{
-		if (APawn* Pawn = AICon->GetPawn())
-		{
-			// 敵を軸に左右に動く
-			Pawn->AddMovementInput(Pawn->GetActorRightVector() * Memory->Direction, 1.0f);
-		}
-	}
+	AAIController* AICon = OwnerComp.GetAIOwner();
+	if (!AICon)
+		return;
+
+	APawn* Pawn = AICon->GetPawn();
+	if (!Pawn)
+		return;
+
+	// 敵を軸に左右に動く
+	Pawn->AddMovementInput(Pawn->GetActorRightVector() * Memory->Direction, 1.0f);
 }

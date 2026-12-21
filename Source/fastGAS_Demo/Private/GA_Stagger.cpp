@@ -28,15 +28,18 @@ void UGA_Stagger::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const
 		return;
 	}
 
-	if (StaggerEffect)
+	if (!StaggerEffect)
 	{
-		FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
-		Context.AddSourceObject(this);
-		FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(StaggerEffect, 1.0f, Context);
-		if (SpecHandle.IsValid())
-		{
-			ActivateStaggerEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
-		}
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
+	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(StaggerEffect, 1.0f, Context);
+	if (SpecHandle.IsValid())
+	{
+		ActivateStaggerEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
 	}
 
 	UAbilityTask_WaitGameplayTagRemoved* WaitStaggerTagRemoved = UAbilityTask_WaitGameplayTagRemoved::WaitGameplayTagRemove(
@@ -70,15 +73,15 @@ void UGA_Stagger::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGam
 	if (EffectOnEnd)
 	{
 		UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo();
-		if (ASC)
+		if (!ASC)
+			return;
+
+		FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+		Context.AddSourceObject(this);
+		FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(EffectOnEnd, 1.0f, Context);
+		if (SpecHandle.IsValid())
 		{
-			FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
-			Context.AddSourceObject(this);
-			FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(EffectOnEnd, 1.0f, Context);
-			if (SpecHandle.IsValid())
-			{
-				ActivateStaggerEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
-			}
+			ActivateStaggerEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
 		}
 	}
 }

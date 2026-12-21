@@ -24,12 +24,13 @@ void UPlayerCombatComponent::BeginPlay()
 		return;
 	}
 
-	if (UAbilitySystemComponent* ASC = OwnerSamurai->GetAbilitySystemComponent())
-	{
-		ASC->GenericGameplayEventCallbacks
-			.FindOrAdd(CombatGameplayTags::CGTAG_EVENT_Combat_HealthBroken)
-			.AddUObject(this, &UPlayerCombatComponent::OnPlayerHealthBroken);
-	}
+	UAbilitySystemComponent* ASC = OwnerSamurai->GetAbilitySystemComponent();
+	if (!ASC)
+		return;
+
+	ASC->GenericGameplayEventCallbacks
+		.FindOrAdd(CombatGameplayTags::CGTAG_EVENT_Combat_HealthBroken)
+		.AddUObject(this, &UPlayerCombatComponent::OnPlayerHealthBroken);
 }
 
 void UPlayerCombatComponent::ToggleLockOnTarget()

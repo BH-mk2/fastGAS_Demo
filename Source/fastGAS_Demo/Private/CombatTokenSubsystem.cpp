@@ -50,17 +50,18 @@ bool UCombatTokenSubsystem::TryAcquireToken(AActor* Attacker)
 
 void UCombatTokenSubsystem::ReleaseToken(AActor* Attacker)
 {
-	if (Attacker)
-	{
-		ActiveAttackers.Remove(Attacker);
+	if (!Attacker)
+		return;
 
-		if (const UWorld* World = GetWorld())
-		{
-			const double Now = World->GetTimeSeconds();
-			LastReleaseTime = Now;
-			CooldownEndTimes.Add(Attacker, Now + IndividualAttackCooldown);
-		}
-	}
+	ActiveAttackers.Remove(Attacker);
+
+	const UWorld* World = GetWorld();
+	if (!World)
+		return;
+
+	const double Now = World->GetTimeSeconds();
+	LastReleaseTime = Now;
+	CooldownEndTimes.Add(Attacker, Now + IndividualAttackCooldown);
 }
 
 bool UCombatTokenSubsystem::HasToken(const AActor* Attacker) const

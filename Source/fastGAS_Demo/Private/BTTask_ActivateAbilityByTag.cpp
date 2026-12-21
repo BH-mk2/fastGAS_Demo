@@ -18,19 +18,18 @@ EBTNodeResult::Type UBTTask_ActivateAbilityByTag::ExecuteTask(UBehaviorTreeCompo
 	APawn* Pawn = AICon ? AICon->GetPawn() : nullptr;
 	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn);
 
-	if (ASC && AbilityTag.IsValid())
-	{
-		if (ASamuraiCharacter* Samurai = Cast<ASamuraiCharacter>(Pawn))
-		{
-			Samurai->TriggerAction(AbilityTag, FollowUpEventTag);
-			if (!Samurai->IsAbilityActiveByTag(AbilityTag))
-				return EBTNodeResult::Failed;
+	if (!ASC || !AbilityTag.IsValid())
+		return EBTNodeResult::Failed;
 
-			return EBTNodeResult::InProgress;
-		}
-	}
+	ASamuraiCharacter* Samurai = Cast<ASamuraiCharacter>(Pawn);
+	if (!Samurai)
+		return EBTNodeResult::Failed;
 
-	return EBTNodeResult::Failed;
+	Samurai->TriggerAction(AbilityTag, FollowUpEventTag);
+	if (!Samurai->IsAbilityActiveByTag(AbilityTag))
+		return EBTNodeResult::Failed;
+
+	return EBTNodeResult::InProgress;
 }
 
 void UBTTask_ActivateAbilityByTag::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)

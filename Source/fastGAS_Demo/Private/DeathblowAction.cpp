@@ -48,21 +48,21 @@ void UDeathblowAction::ApplyResultEffect()
 	if (!CachedAttacker.IsValid() || !CachedVictim.IsValid())
 		return;
 
-	if (DeathblowDamageEffect)
+	if (!DeathblowDamageEffect)
+		return;
+
+	UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(CachedAttacker.Get());
+	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(CachedVictim.Get());
+	if (!SourceASC || !TargetASC)
+		return;
+
+	FGameplayEffectContextHandle Context = SourceASC->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = SourceASC->MakeOutgoingSpec(DeathblowDamageEffect, 1.0f, Context);
+	if (Spec.IsValid())
 	{
-		UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(CachedAttacker.Get());
-		UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(CachedVictim.Get());
-		if (SourceASC && TargetASC)
-		{
-			FGameplayEffectContextHandle Context = SourceASC->MakeEffectContext();
-			Context.AddSourceObject(this);
-			FGameplayEffectSpecHandle Spec = SourceASC->MakeOutgoingSpec(DeathblowDamageEffect, 1.0f, Context);
-			if (Spec.IsValid())
-			{
-				SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
-				bEffectApplied = true;
-			}
-		}
+		SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+		bEffectApplied = true;
 	}
 }
 
@@ -188,7 +188,11 @@ void UDeathblowAction_Standard::StartCameraZoom(ACharacter* Attacker)
 		return;
 	}
 
-	if (!GetWorld()->GetTimerManager().IsTimerActive(CameraTimerHandle))
+	UWorld* World = GetWorld();
+	if (!World)
+		return;
+
+	if (!World->GetTimerManager().IsTimerActive(CameraTimerHandle))
 	{
 		OriginalArmLength = SpringArm->TargetArmLength;
 		OriginalSocketOffset = SpringArm->SocketOffset;
@@ -199,7 +203,7 @@ void UDeathblowAction_Standard::StartCameraZoom(ACharacter* Attacker)
 	CachedCamera = Camera;
 	bIsZoomingIn = true;
 
-	GetWorld()->GetTimerManager().SetTimer(
+	World->GetTimerManager().SetTimer(
 		CameraTimerHandle,
 		this,
 		&UDeathblowAction_Standard::UpdateCameraInterp,
@@ -361,7 +365,13 @@ void UDeathblowAction_Cinematic::OnImpactEventReceived(const FGameplayEventData*
 
 void UDeathblowAction_Cinematic::OnSequenceFinished()
 {
-	if (CachedAttacker.IsValid() && ImpactEventHandle.IsValid())
+	if (!CachedAttacker.IsValid())
+	{
+		FinishAction();
+		return;
+	}
+
+	if (ImpactEventHandle.IsValid())
 	{
 		if (UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(CachedAttacker.Get()))
 		{
@@ -372,13 +382,10 @@ void UDeathblowAction_Cinematic::OnSequenceFinished()
 		ImpactEventHandle.Reset();
 	}
 
-	if (CachedAttacker.IsValid())
+	CachedAttacker->SetActorEnableCollision(true);
+	if (UCharacterMovementComponent* AttackerMove = CachedAttacker->GetCharacterMovement())
 	{
-		CachedAttacker->SetActorEnableCollision(true);
-		if (UCharacterMovementComponent* AttackerMove = CachedAttacker->GetCharacterMovement())
-		{
-			AttackerMove->SetMovementMode(MOVE_Walking);
-		}
+		AttackerMove->SetMovementMode(MOVE_Walking);
 	}
 
 	if (CachedVictim.IsValid())
@@ -402,21 +409,18 @@ void UDeathblowAction_Cinematic::OnSequenceFinished()
 		SequencePlayer = nullptr;
 	}
 
-	if (CachedAttacker.IsValid())
+	if (APlayerController* PC = Cast<APlayerController>(CachedAttacker->GetController()))
 	{
-		if (APlayerController* PC = Cast<APlayerController>(CachedAttacker->GetController()))
+		if (bSyncControlRotation)
 		{
-			if (bSyncControlRotation)
+			if (AActor* CurrentViewTarget = PC->GetViewTarget())
 			{
-				if (AActor* CurrentViewTarget = PC->GetViewTarget())
-				{
-					FRotator EndCamRot = CurrentViewTarget->GetActorRotation();
-					EndCamRot.Roll = 0.0f;
-					PC->SetControlRotation(EndCamRot);
-				}
+				FRotator EndCamRot = CurrentViewTarget->GetActorRotation();
+				EndCamRot.Roll = 0.0f;
+				PC->SetControlRotation(EndCamRot);
 			}
-			PC->SetViewTargetWithBlend(CachedAttacker.Get(), CameraBlendOutSeconds, VTBlend_Cubic);
 		}
+		PC->SetViewTargetWithBlend(CachedAttacker.Get(), CameraBlendOutSeconds, VTBlend_Cubic);
 	}
 
 	if (UWorld* World = GetWorld())

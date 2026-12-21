@@ -10,13 +10,12 @@ UBTTask_AddIntKey::UBTTask_AddIntKey()
 
 EBTNodeResult::Type UBTTask_AddIntKey::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-	if (auto BBComp = OwnerComp.GetBlackboardComponent())
-	{
-		const int CurrentValue = BBComp->GetValueAsInt(BlackboardKey.SelectedKeyName);
-		BBComp->SetValueAsInt(BlackboardKey.SelectedKeyName, CurrentValue + DeltaValue);
+	auto BBComp = OwnerComp.GetBlackboardComponent();
+	if (!BBComp)
+		return EBTNodeResult::Failed;
 
-		return EBTNodeResult::Succeeded;
-	}
+	const int CurrentValue = BBComp->GetValueAsInt(BlackboardKey.SelectedKeyName);
+	BBComp->SetValueAsInt(BlackboardKey.SelectedKeyName, CurrentValue + DeltaValue);
 
-	return EBTNodeResult::Failed;
+	return EBTNodeResult::Succeeded;
 }

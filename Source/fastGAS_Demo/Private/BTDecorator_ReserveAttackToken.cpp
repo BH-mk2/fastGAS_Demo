@@ -18,12 +18,11 @@ bool UBTDecorator_ReserveAttackToken::CalculateRawConditionValue(UBehaviorTreeCo
 	if (!Pawn || !World)
 		return false;
 
-	if (UCombatTokenSubsystem* TokenSys = World->GetSubsystem<UCombatTokenSubsystem>())
-	{
-		return TokenSys->TryAcquireToken(Pawn);
-	}
+	UCombatTokenSubsystem* TokenSys = World->GetSubsystem<UCombatTokenSubsystem>();
+	if (!TokenSys)
+		return false;
 
-	return false;
+	return TokenSys->TryAcquireToken(Pawn);
 }
 
 void UBTDecorator_ReserveAttackToken::OnNodeDeactivation(FBehaviorTreeSearchData& SearchData, EBTNodeResult::Type NodeResult)
@@ -37,8 +36,9 @@ void UBTDecorator_ReserveAttackToken::OnNodeDeactivation(FBehaviorTreeSearchData
 	if (!Pawn || !World)
 		return;
 
-	if (UCombatTokenSubsystem* TokenSys = World->GetSubsystem<UCombatTokenSubsystem>())
-	{
-		TokenSys->ReleaseToken(Pawn);
-	}
+	UCombatTokenSubsystem* TokenSys = World->GetSubsystem<UCombatTokenSubsystem>();
+	if (!TokenSys)
+		return;
+
+	TokenSys->ReleaseToken(Pawn);
 }

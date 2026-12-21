@@ -126,11 +126,11 @@ void ASamuraiCharacter::RespawnAtCheckpoint()
 
 FGenericTeamId ASamuraiCharacter::GetGenericTeamId() const
 {
-	if (const IGenericTeamAgentInterface* ControllerTeamAgent = Cast<IGenericTeamAgentInterface>(GetController()))
-	{
-		return ControllerTeamAgent->GetGenericTeamId();
-	}
-	return FGenericTeamId::NoTeam;
+	const IGenericTeamAgentInterface *ControllerTeamAgent = Cast<IGenericTeamAgentInterface>(GetController());
+	if (!ControllerTeamAgent)
+		return FGenericTeamId::NoTeam;
+
+	return ControllerTeamAgent->GetGenericTeamId();
 }
 
 void ASamuraiCharacter::BeginPlay()

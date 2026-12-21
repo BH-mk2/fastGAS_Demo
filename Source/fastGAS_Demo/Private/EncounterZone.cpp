@@ -50,12 +50,13 @@ void AEncounterZone::OnTriggerBeginOverlap(UPrimitiveComponent* OverlappedCompon
 		return;
 	}
 
-	if (ACharacter* Character = Cast<ACharacter>(OtherActor))
+	ACharacter* Character = Cast<ACharacter>(OtherActor);
+	if (!Character)
+		return;
+
+	if (Character->IsPlayerControlled())
 	{
-		if (Character->IsPlayerControlled())
-		{
-			StartEncounter();
-		}
+		StartEncounter();
 	}
 }
 

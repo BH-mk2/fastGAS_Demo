@@ -24,19 +24,25 @@ void UGA_Sprint::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const 
 	WaitInputTask->EventReceived.AddDynamic(this, &UGA_Sprint::OnReleaseEventReceived);
 	WaitInputTask->ReadyForActivation();
 
-
-	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo())
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponentFromActorInfo();
+	if (!ASC)
 	{
-		if (SprintEffectClass)
-		{
-			FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
-			Context.AddSourceObject(this);
-			FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(SprintEffectClass, GetAbilityLevel(), Context);
-			if (SpecHandle.IsValid())
-			{
-				ActiveSprintEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
-			}
-		}
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
+	if (!SprintEffectClass)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+
+	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle SpecHandle = ASC->MakeOutgoingSpec(SprintEffectClass, GetAbilityLevel(), Context);
+	if (SpecHandle.IsValid())
+	{
+		ActiveSprintEffectHandle = ASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
 	}
 }
 
@@ -61,15 +67,20 @@ bool UGA_Sprint::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, con
 		return false;
 	}
 
-	if (const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
+	if (!ActorInfo)
+		return false;
+
+	const UAbilitySystemComponent* ASC = ActorInfo->AbilitySystemComponent.Get();
+	if (!ASC)
+		return false;
+
+	if (DodgeStateTag.IsValid() && ASC->HasMatchingGameplayTag(DodgeStateTag))
 	{
-		if (DodgeStateTag.IsValid() && ASC->HasMatchingGameplayTag(DodgeStateTag))
-		{
-			if (!CancelAbilitiesWithTag.IsValid())
-				return false;
-			return ASC->HasMatchingGameplayTag(CancelWindowTag);
-		}
+		if (!CancelAbilitiesWithTag.IsValid())
+			return false;
+		return ASC->HasMatchingGameplayTag(CancelWindowTag);
 	}
+
 	return true;
 }
 

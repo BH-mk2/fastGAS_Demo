@@ -59,19 +59,19 @@ void AEnemySpawner::SpawnEnemy()
 		ESpawnActorCollisionHandlingMethod::AlwaysSpawn
 	);
 
-	if (DeferredEnemy)
-	{
-		if (bHitGround && DeferredEnemy->GetCapsuleComponent())
-		{
-			const float HalfHeight = DeferredEnemy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-			FVector GroundedLocation = SpawnTransform.GetLocation();
-			GroundedLocation.Z = HitResult.ImpactPoint.Z + HalfHeight;
-			SpawnTransform.SetLocation(GroundedLocation);
-		}
+	if (!DeferredEnemy)
+		return;
 
-		DeferredEnemy->FinishSpawning(SpawnTransform);
-		SpawnedEnemy = DeferredEnemy;
+	if (bHitGround && DeferredEnemy->GetCapsuleComponent())
+	{
+		const float HalfHeight = DeferredEnemy->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		FVector GroundedLocation = SpawnTransform.GetLocation();
+		GroundedLocation.Z = HitResult.ImpactPoint.Z + HalfHeight;
+		SpawnTransform.SetLocation(GroundedLocation);
 	}
+
+	DeferredEnemy->FinishSpawning(SpawnTransform);
+	SpawnedEnemy = DeferredEnemy;
 }
 
 bool AEnemySpawner::IsEnemyAlive() const
